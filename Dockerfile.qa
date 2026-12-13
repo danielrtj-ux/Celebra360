@@ -1,0 +1,11 @@
+# Local QA only. No public server or production data.
+FROM python:3.13-slim
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
+WORKDIR /app
+COPY requirements.txt ./
+RUN python -m pip install --no-cache-dir -r requirements.txt && useradd --system --create-home --uid 10001 qa
+COPY --chown=qa:qa server.py ./
+COPY --chown=qa:qa public/ ./public/
+COPY --chown=qa:qa tests/ ./tests/
+USER qa
+CMD ["python", "-m", "unittest", "discover", "-s", "tests", "-v"]

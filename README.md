@@ -33,7 +33,7 @@ python -m py_compile server.py tests/*.py
 python scripts/check_parity.py
 ```
 
-Node serve apenas para verificar a sintaxe. Teste integrado opcional: instale `requirements-dev.txt`, execute `python -m playwright install chromium` e `python tests/browser_check.py`. Também é possível indicar um navegador instalado com `CHROMIUM_PATH`. A navegação Playwright foi bloqueada neste ambiente (`ERR_BLOCKED_BY_ADMINISTRATOR`); não há aprovação E2E. A CI está configurada para executar as verificações em ambiente autorizado, mas ainda não executou no GitHub.
+Node serve apenas para verificar a sintaxe. Teste integrado opcional: instale `requirements-dev.txt`, execute `python -m playwright install chromium` e `python tests/browser_check.py`. Também é possível indicar um navegador instalado com `CHROMIUM_PATH`. A navegação Playwright foi bloqueada neste ambiente (`ERR_BLOCKED_BY_ADMINISTRATOR`); não há aprovação E2E. A CI está configurada para executar as verificações em ambiente autorizado e empacotar o código exato do commit somente se API e navegador passarem; ainda não executou no GitHub. Não é um deploy de produção.
 
 ## Escopo e documentação
 

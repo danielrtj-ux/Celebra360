@@ -27,3 +27,11 @@ A alpha é local, um evento, dados fictícios. O GitHub indicado não recebeu pu
 - `node --check public/app.js`, `python -m py_compile server.py tests/*.py`, `python scripts/check_parity.py` e `git diff --check`: aprovados. Matriz: 179 IDs (40 API, 50 parciais, 89 planejados).
 - E2E ampliado com parcelamento, baixa, download CSV e checklist; `CHROMIUM_PATH=/usr/bin/chromium python tests/browser_check.py` retornou `ERR_BLOCKED_BY_ADMINISTRATOR` na primeira navegação. Nenhuma asserção E2E concluída. Não houve tentativa de contorno da política.
 - Revisão local pelo próprio implementador (sem revisor independente). GitHub confirmado vazio, permissão de escrita ausente; sem push, CI remota, deploy, contratação ou custo externo. Gate comercial BLOCKED.
+
+## Preparacao para Git e homologacao
+
+- Baseline de codigo `fb37274` (alpha 0.6) revalidada nesta sessao: 48 testes HTTP aprovados, 0 falhas/erros. Codigo executavel preservado.
+- CI fixada por SHAs de actions; job de artefato depende dos jobs API e browser e registra commit e checksum. Validacao local da estrutura YAML e das dependencias do job aprovada. CI remota ainda nao executada.
+- Dockerfile.qa somente para teste local, usuario sem privilegios e sem portas publicadas. Build Docker nao executado: runtime Docker indisponivel. Sem deploy, sem custo e sem dados reais.
+- Compilacao Python, sintaxe JS, matriz (179 IDs: 40 API, 50 locais/parciais, 89 planejados) e diff-check aprovados. Gate de producao permanece BLOCKED.
+- Repositorio remoto publico, vazio e conexao GitHub com permissao pull=true, push=false. Nenhuma escrita remota foi realizada.

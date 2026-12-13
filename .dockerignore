@@ -1,0 +1,12 @@
+.git
+.env*
+data
+**/__pycache__
+**/*.pyc
+*.sqlite3*
+.venv
+.pytest_cache
+screenshots
+browser-artifacts
+*.bundle
+*.zip
