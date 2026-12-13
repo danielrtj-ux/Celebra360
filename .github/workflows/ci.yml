@@ -29,7 +29,8 @@ jobs:
       - run: node --check public/app.js
       - run: python scripts/check_parity.py
   browser:
-    runs-on: ubuntu-latest
+    # Playwright 1.57 supports Ubuntu 24.04, not Ubuntu 26.04.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
