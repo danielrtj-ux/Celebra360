@@ -12,7 +12,7 @@ A alpha é um protótipo técnico de um evento, não uma publicação. O desenvo
 | 5 | checkin; QR; scanner; dispositivo; fila offline; recepção; comunicação manual e API oficial autorizada | Dois scanners, tickets inválidos e rede instável | Alpha parcial |
 | 6 | media; reserva de quota; upload direto; scanner de arquivo; sanitização; moderação; álbum; ZIP/retention; câmera PWA | Segurança de mídia, 5.000 uploads em carga, teste Android/iOS | Alpha parcial |
 | 7 | live; canal tempo real; modo offline; controle remoto; entretenimento; DJ | Carga, latência, conteúdo aprovado e falhas | Alpha parcial (telão, enquetes, missões, DJ) |
-| 8 | gifts; homenagens; memories; exportação integral; retrospectiva, livros | Concorrência, manifestos, privacidade e licenças | Planejado |
+| 8 | gifts; homenagens; memories; exportação integral; retrospectiva, livros | Concorrência, manifestos, privacidade e licenças | Alpha parcial: reservas, mural, HTML offline e relatório |
 | 9 | ai; limites e avaliação, revisão humana e fallback | Custo, injeção, isolamento, relevância | Planejado |
 | 10 | professionals; administration; integração de parceiros; API, suporte e white label | Multiempresa, privilégio mínimo, operações | Planejado |
 | 11 | Piloto autorizado, observabilidade, backup/restore, incidentes, performance, segurança e requisitos legais | Gate de produção, rollout e rollback | Bloqueado |
@@ -36,3 +36,10 @@ Nome e marca (pesquisa de disponibilidade e INPI antes de publicação), stack f
 ## Alpha 0.3 e rastreabilidade
 
 Baseline 0.1/0.2 preservada, 25 testes HTTP aprovados nesta sessão. A [matriz](MATRIZ-PARIDADE.md) contém o escopo rastreado, a evidência por requisito e as lacunas. O teste integrado no navegador continua bloqueado pelo ambiente. Próxima fundação comercial: ADR de stack, autenticação, tenants e isolamento; não publicar o servidor alpha.
+
+## Alpha 0.4–0.5 e próxima etapa
+
+- Publicação versionada, novas seções, rotação de link/ingresso, curtidas, denúncias, relatório agregado e lembranças HTML.
+- RSVP com nomes opcionais e check-in individual: migração aditiva, grupo legado preservado, concorrência e contagem parcial testadas.
+- 39 testes HTTP aprovados; 179 requisitos: 38 API, 49 parciais e 92 planejados. Nenhum marco de produção promovido.
+- O roteiro [EXECUCAO-PRODUCAO.md](EXECUCAO-PRODUCAO.md) define a execução restante e deve orientar os próximos PRs; a matriz é a lista canônica de requisitos e não pode ser reduzida para facilitar o aceite.

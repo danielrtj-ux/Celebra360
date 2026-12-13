@@ -1,6 +1,6 @@
 # SPEC-media — Câmera, álbum e moderação
 
-Versão 0.3 · proposta de especificação · 13/12/2026
+Versão 0.5 · proposta de especificação · 13/12/2026
 
 ## Objetivo
 Reunir fotos e vídeos autorizados em galeria privada.
@@ -24,3 +24,6 @@ Testes unitários de regras, integração com banco real de teste e E2E de estad
 
 ## Gate
 Validar especificação, contrato, decisão de arquitetura e dependências antes da implementação; não ativar serviços pagos ou publicar sem autorização específica.
+
+## Delta verificado da alpha 0.5
+Curtidas idempotentes e denúncias privadas de fotos aprovadas com revisão do organizador; nomes de autores não são expostos em reações. Veja evidências e critérios não atendidos na matriz.

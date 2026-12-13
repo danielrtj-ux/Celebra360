@@ -2,7 +2,7 @@
 
 Escopo consolidado do levantamento anterior de 20 plataformas e do Plano Master. Não é uma auditoria atual de recursos/planos dos concorrentes. Nenhuma paridade integral ou superioridade está certificada.
 
-**179 requisitos rastreados**: 34 com teste de API relacionado, 41 parciais/locais e 104 planejados. Um teste pode sustentar mais de um requisito; não confundir itens com número de testes.
+**179 requisitos rastreados**: 38 com teste de API relacionado, 49 parciais/locais e 92 planejados. Um teste pode sustentar mais de um requisito; não confundir itens com número de testes.
 
 API testada significa comportamento delimitado no servidor de demonstração, não funcionalidade comercial integral. Parcial/local significa trecho de código existente ou fluxo de interface ainda não homologado. Planejado significa não entregue. Toda a alpha está bloqueada para uso real e publicação.
 
@@ -24,7 +24,7 @@ Referências: [benchmark](REFERENCIAS-COMPETITIVAS.md), [Plano Master](PLANO-MAS
 |---|---|---|---|
 | EVENTS-001 | Cadastro de evento, data, horário e local | API testada (alpha) | `test_event_persistence` — Alterações permanecem após recarregar. |
 | EVENTS-002 | Site exclusivo e responsivo | Parcial/local | `public/app.js` — Convite local com link; validar publicação e mobile em E2E. |
-| EVENTS-003 | Categorias: 15 anos, aniversário, casamento, bodas, formatura e corporativo | Planejado | Criar evento por categoria e aplicar modelo adequado. |
+| EVENTS-003 | Categorias: 15 anos, aniversário, casamento, bodas, formatura e corporativo | Parcial/local | `test_extra_sections_and_design_are_versioned` — Categoria selecionável e versionada; biblioteca de modelos específicos por categoria ainda pendente. |
 | EVENTS-004 | Fuso horário IANA por evento | Parcial/local | `test_calendar_download_is_private_and_escaped` — Alpha usa UTC-04 fixo; produção deve suportar fusos e horários locais. |
 | EVENTS-005 | Contagem regressiva | Parcial/local | `public/app.js` — Exibir dias até a data, sem contagem negativa. |
 | EVENTS-006 | Localização e mapa | Parcial/local | `public/app.js` — Link de mapa codifica endereço; mapa integrado ainda não existe. |
@@ -34,15 +34,15 @@ Referências: [benchmark](REFERENCIAS-COMPETITIVAS.md), [Plano Master](PLANO-MAS
 | EVENTS-010 | Referências visuais de vestimenta | Planejado | Anexar imagens autorizadas ao dress code. |
 | EVENTS-011 | Programação e cronograma público | API testada (alpha) | `test_editor_fields_persist_without_admin_leak` — Programação textual persiste no convite. |
 | EVENTS-012 | História e biografia da debutante | API testada (alpha) | `test_editor_fields_persist_without_admin_leak` — História textual editável persiste. |
-| EVENTS-013 | Linha do tempo e homenagens a familiares e padrinhos | Planejado | Seções específicas configuráveis com texto e imagens. |
+| EVENTS-013 | Linha do tempo e homenagens a familiares e padrinhos | Parcial/local | `test_extra_sections_and_design_are_versioned` — Homenagens textuais no site; linha do tempo, mídia e seções específicas ainda pendentes. |
 | EVENTS-014 | Galeria do ensaio da debutante | Planejado | Organizador seleciona fotos autorizadas para o site. |
-| EVENTS-015 | Cardápio publicado, hospedagem e transporte | Planejado | Exibir e editar seções sem revelar dados restritos. |
-| EVENTS-016 | FAQ e contatos autorizados | Planejado | Organizador publica respostas e contatos selecionados. |
+| EVENTS-015 | Cardápio publicado, hospedagem e transporte | API testada (alpha) | `test_extra_sections_and_design_are_versioned` — Cardápio, transporte e hospedagem em seções textuais versionadas na alpha; integração externa não existe. |
+| EVENTS-016 | FAQ e contatos autorizados | Parcial/local | `test_extra_sections_and_design_are_versioned` — Informações úteis/FAQ textual publicado; contatos estruturados, consentimentos e edição por item pendentes. |
 | EVENTS-017 | Domínio/subdomínio, slug e domínio próprio | Planejado | Resolver domínio sem cruzar eventos; TLS e DNS validados. |
 | EVENTS-018 | Português, espanhol e inglês | Planejado | Conteúdo e UI localizados, sem tradução de dados privados não autorizada. |
-| EVENTS-019 | Rascunho, publicação, atualização em tempo real e versões | Parcial/local | `public/app.js` — Edição local atualiza dados; publicação versionada pendente. |
-| EVENTS-020 | Ocultar, reorganizar seções e SEO condicional | Planejado | Seções desativadas não aparecem; evento privado não é indexado. |
-| EVENTS-021 | PIN/senha, acesso granular, expiração e revogação | Parcial/local | `test_guest_token_rsvp_limit_and_privacy` — Token local existe; PIN, expiração e revogação ainda faltam. |
+| EVENTS-019 | Rascunho, publicação, atualização em tempo real e versões | API testada (alpha) | `test_publish_snapshot_keeps_draft_private` — Publicação local separa rascunho, site e calendário; restauração de versão preserva orçamento; realtime comercial não existe. |
+| EVENTS-020 | Ocultar, reorganizar seções e SEO condicional | Parcial/local | `public/app.js` — Seções textuais vazias são omitidas; ordenação, configuração independente e SEO condicional pendentes. |
+| EVENTS-021 | PIN/senha, acesso granular, expiração e revogação | Parcial/local | `test_revoke_guest_link_and_ticket_preserves_confirmation` — Rotação de token e ingresso invalida os anteriores; PIN, expiração, escopos comerciais e tenant pendentes. |
 
 ## Convites e design (`invitations`)
 
@@ -61,7 +61,7 @@ Referências: [benchmark](REFERENCIAS-COMPETITIVAS.md), [Plano Master](PLANO-MAS
 | INVITATIONS-011 | Exportar PNG/JPG/PDF para impressão | Planejado | Arquivo reproduz preview, dimensões e texto sem cortes. |
 | INVITATIONS-012 | Nome individual e número de acompanhantes | Parcial/local | `test_guest_token_rsvp_limit_and_privacy` — Convite identifica titular e limite do grupo; nomes por pessoa pendentes. |
 | INVITATIONS-013 | Link individual e QR impresso do convite | Parcial/local | `public/app.js` — Link local existe; QR impresso de convite e URL pública pendentes. |
-| INVITATIONS-014 | Duplicar modelos, histórico, undo/redo, autosave | Planejado | Recuperar versão anterior sem perder alterações. |
+| INVITATIONS-014 | Duplicar modelos, histórico, undo/redo, autosave | Parcial/local | `test_restore_version_is_draft_only_and_preserves_budget` — Histórico de publicações e restauração em rascunho; duplicação de templates, undo/redo e autosave pendentes. |
 | INVITATIONS-015 | Identidade visual sincronizada em site, ingresso, QR, telão, cartões e agradecimento | Planejado | Atualizar brand kit sem sobrescrever personalizações explícitas. |
 | INVITATIONS-016 | Serviço de convite personalizado por designer | Planejado | Fluxo profissional de briefing, aprovação, revisão e entrega. |
 
@@ -72,9 +72,9 @@ Referências: [benchmark](REFERENCIAS-COMPETITIVAS.md), [Plano Master](PLANO-MAS
 | GUESTS-001 | Cadastro nominal por família/grupo | API testada (alpha) | `test_guest_token_rsvp_limit_and_privacy` — Convite tem titular, grupo e limite persistentes. |
 | GUESTS-002 | Importação em lote e deduplicação | API testada (alpha) | `test_bulk_import_atomic_and_idempotent` — Até 500 linhas, validação integral e dedup nome/grupo/limite. |
 | GUESTS-003 | Importação de arquivo CSV/XLSX e contatos autorizados | Parcial/local | `public/app.js` — Colagem tabulada ou ponto e vírgula; leitura de arquivos/contatos pendente. |
-| GUESTS-004 | Titulares, acompanhantes e identificação individual | Parcial/local | `test_guest_token_rsvp_limit_and_privacy` — Limite por grupo; nomes de cada integrante e aprovação extra pendentes. |
+| GUESTS-004 | Titulares, acompanhantes e identificação individual | API testada (alpha) | `test_named_members_validation_and_privacy` — Nomes opcionais por pessoa confirmada, total validado e ingresso individual; aprovação de acompanhantes nominais extras pendente. |
 | GUESTS-005 | Confirmar, recusar, status pendente e alterar resposta | API testada (alpha) | `test_guest_token_rsvp_limit_and_privacy` — Quantidade e status válidos, sem exceder limite. |
-| GUESTS-006 | Confirmação parcial por integrante | Planejado | Registrar cada pessoa separadamente e reconciliar total. |
+| GUESTS-006 | Confirmação parcial por integrante | Parcial/local | `test_named_ticket_rotation_and_response_changes` — Grupo confirma subconjunto de pessoas identificadas e altera lista antes de qualquer chegada; roster de todos os convidados e recusas individuais explícitas pendentes. |
 | GUESTS-007 | Adultos, crianças, adolescentes e faixa etária | Planejado | Contagens e regras de buffet configuráveis, sem coletar excessos. |
 | GUESTS-008 | Busca por telefone, PIN ou nome autorizado | Parcial/local | `public/app.js` — Busca administrativa por nome/grupo; recuperação segura por telefone pendente. |
 | GUESTS-009 | Perguntas personalizadas opcionais/obrigatórias | API testada (alpha) | `test_questions_required_and_answers_private` — Validação de obrigatórias e acesso restrito a cada resposta. |
@@ -136,10 +136,10 @@ Referências: [benchmark](REFERENCIAS-COMPETITIVAS.md), [Plano Master](PLANO-MAS
 | CHECKIN-003 | Concorrência de check-in conectado | API testada (alpha) | `test_concurrent_ticket_scan` — Duas leituras simultâneas: uma aceita e outra conflito. |
 | CHECKIN-004 | Leitor pela câmera do navegador | Parcial/local | `public/app.js` — Fallback manual; BarcodeDetector exige teste em aparelhos compatíveis. |
 | CHECKIN-005 | Busca manual e lista de presença | Parcial/local | `public/app.js` — Recepção lista confirmados e registra entrada; E2E pendente. |
-| CHECKIN-006 | Entrada individual e controle de acesso por horário | Planejado | Ingresso por pessoa, janela e status, sem dupla entrada. |
+| CHECKIN-006 | Entrada individual e controle de acesso por horário | Parcial/local | `test_personal_ticket_and_partial_checkin` — Ingresso individual e contagem parcial comprovados; janela de acesso por horário e dispositivos pendentes. |
 | CHECKIN-007 | Recepcionista, exceções autorizadas e vários dispositivos | Planejado | Papéis mínimos e registro de exceção e dispositivo. |
 | CHECKIN-008 | Fila offline e reconciliação | Planejado | Preservar registros, detectar conflito após retorno da rede. |
-| CHECKIN-009 | Indicadores e orientação para a mesa | Parcial/local | `public/app.js` — Painel local de presença; fluxo integrado de orientação pendente. |
+| CHECKIN-009 | Indicadores e orientação para a mesa | Parcial/local | `test_personal_ticket_and_partial_checkin` — Totais incluem entradas individuais; orientação operacional, indicadores por porta e realtime ainda pendentes. |
 | CHECKIN-010 | Envio de ingresso por WhatsApp | Planejado | Compartilhar por canal autorizado sem revelar outros convites. |
 
 ## Câmera e álbum (`media`)
@@ -160,7 +160,7 @@ Referências: [benchmark](REFERENCIAS-COMPETITIVAS.md), [Plano Master](PLANO-MAS
 | MEDIA-012 | Revelação programada / câmera surpresa | Planejado | Conteúdo fica oculto até prazo definido e moderação. |
 | MEDIA-013 | Álbuns temáticos, cronologia e autor do envio | Parcial/local | `server.py` — Ordem e vínculo por convite; QR comum anônimo e subálbuns pendentes. |
 | MEDIA-014 | Galeria atualizada e visualização ao vivo | Parcial/local | `public/app.js` — Exibir aprovadas; realtime independente e paginação pendentes. |
-| MEDIA-015 | Curtidas, comentários moderados e denúncias | Planejado | Interação autorizada, antiabuso, revisão e trilha. |
+| MEDIA-015 | Curtidas, comentários moderados e denúncias | Parcial/local | `test_media_reports_private_and_resolvable` — Curtidas idempotentes e denúncia moderada; comentários, trilha completa e proteção antiabuso comercial pendentes. |
 | MEDIA-016 | Moderação antes de publicação | API testada (alpha) | `test_upload_moderation` — Pendente/oculta não aparece em galeria pública por token. |
 | MEDIA-017 | Pausa/reabertura e revogação de QR | API testada (alpha) | `test_pause_all_uploads_preserves_approved_content` — Pausa bloqueia ambos os caminhos sem remover aprovadas. |
 | MEDIA-018 | Janela de upload com datas e expiração | Planejado | Validar servidor e aviso de encerramento. |
@@ -220,9 +220,9 @@ Referências: [benchmark](REFERENCIAS-COMPETITIVAS.md), [Plano Master](PLANO-MAS
 | MEMORIES-001 | Exportação de originais do álbum | API testada (alpha) | `test_album_zip_only_approved_admin` — ZIP protegido e íntegro com arquivos aprovados. |
 | MEMORIES-002 | Retrospectiva automática e curadoria | Planejado | Selecionar, ordenar, gerar vídeo com mídia licenciada e revisão. |
 | MEMORIES-003 | Stories pós-evento e melhores momentos | Planejado | Exportar composições sem dados privados extras. |
-| MEMORIES-004 | Fotolivro e livro de mensagens | Planejado | Diagramação, prévia e PDF com aprovação. |
-| MEMORIES-005 | Recordação offline do site | Planejado | Exportar versão estática sem tokens, segredos ou dados alheios. |
-| MEMORIES-006 | Relatório final, arquivo e renovação de retenção | Planejado | Relatórios reconciliam presença, custos, uso; política transparente. |
+| MEMORIES-004 | Fotolivro e livro de mensagens | Parcial/local | `test_memories_zip_only_approved_sanitized_assets` — Recados aprovados em HTML offline; diagramação, fotolivro e PDF pendentes. |
+| MEMORIES-005 | Recordação offline do site | API testada (alpha) | `test_memories_zip_only_approved_sanitized_assets` — Recordação HTML offline com fotos sanitizadas e recados aprovados, sem tokens; não é cópia integral de todas as seções. |
+| MEMORIES-006 | Relatório final, arquivo e renovação de retenção | Parcial/local | `test_event_report_only_aggregate_and_admin` — Relatório agregado de presença, orçamento e participação; renovação, arquivo integral e retenção automatizada pendentes. |
 
 ## Planos e cobrança (`billing`)
 

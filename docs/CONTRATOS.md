@@ -1,4 +1,4 @@
-# Contratos técnicos v0.3
+# Contratos técnicos v0.5
 
 ## API implementada local (JSON)
 
@@ -55,6 +55,26 @@ Base `http://127.0.0.1:8765`. Mutations com `Origin` de mesma origem. Cookie HTT
 | GET /api/album.zip | — | ZIP dos originais aprovados, somente admin |
 
 Todas as rotas administrativas exigem sessão. Rotas de convidado e álbum usam tokens distintos e ações específicas. A galeria serve derivados sem EXIF; o administrador obtém o original. A alpha segue local e não é contrato comercial.
+
+## Rotas adicionais da alpha 0.4–0.5
+
+| Método e rota | Entrada | Efeito |
+|---|---|---|
+| PUT /api/site-sections | category,menu,travel,faq,tributes | Salva seções no rascunho |
+| POST /api/publish | {} | Snapshot do evento e design público; retorna id; sem mudanças retorna mesma versão |
+| POST /api/publish-restore | id | Restaura rascunho, preserva orçamento e versão publicada |
+| POST /api/invite-rotate | id | Revoga token e todos os códigos de entrada do convite, preserva resposta e chegada |
+| POST /api/invite/:token | status,count,answers,members (opcional, lista de nomes) | Se nomes fornecidos, um por pessoa confirmada; bloqueia alteração após qualquer chegada |
+| GET /api/invite/:token/ticket | — | kind=group: code/qr/count; kind=individual: members com nome, QR e código, sem QR de grupo |
+| POST /api/qr-checkin | code | C360: grupo legado; C360M: pessoa; nunca aceita código de grupo quando há integrantes nominais |
+| POST /api/member-checkin | id | Check-in nominal manual; transação impede repetição |
+| POST /api/invite/:token/reaction | id,liked | Curtida idempotente somente em foto aprovada, por convite confirmado |
+| POST /api/invite/:token/report | id,reason (privacy/inappropriate/other) | Denúncia única de foto aprovada, por convite válido mesmo pendente |
+| POST /api/report-resolve | id,hide | Revisão admin; opcionalmente retira a foto da galeria |
+| GET /api/event-report | — | Indicadores agregados, sem nomes/token de convidados |
+| GET /api/memories.zip | — | HTML offline e derivados aprovados sem EXIF, recados escapados; acesso administrativo |
+
+`/api/state` inclui `publication`, `media_reports` e lista nominal/checked_count em convidados (sem códigos individuais). A versão publicada é a fonte do site, design e calendário do convidado. RSVP, mídia, orçamento e interações permanecem dados operacionais atuais. O RSVP antigo continua válido sem nomes em convites legados; não se pode omitir os nomes em nova confirmação de grupo já nominal.
 
 ## Invariantes e contratos futuros
 

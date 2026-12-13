@@ -1,5 +1,5 @@
 """Celebra360 local alpha. Bind only to loopback; do not deploy publicly."""
-import argparse, base64, binascii, datetime, hmac, io, json, os, re, secrets, sqlite3, sys, uuid, zipfile
+import argparse, base64, binascii, datetime, hmac, html, io, json, os, re, secrets, sqlite3, sys, uuid, zipfile
 from contextlib import contextmanager
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -47,6 +47,18 @@ INSERT OR IGNORE INTO event_controls VALUES(1,1,'',1,lower(hex(randomblob(24))),
 CREATE TABLE IF NOT EXISTS rsvp_questions(id TEXT PRIMARY KEY,prompt TEXT NOT NULL,required INTEGER NOT NULL CHECK(required IN (0,1)));
 CREATE TABLE IF NOT EXISTS rsvp_answers(guest_id TEXT NOT NULL REFERENCES guests(id),question_id TEXT NOT NULL REFERENCES rsvp_questions(id),answer TEXT NOT NULL,PRIMARY KEY(guest_id,question_id));
 """
+FOURTH_SCHEMA="""
+CREATE TABLE IF NOT EXISTS site_sections(id INTEGER PRIMARY KEY CHECK(id=1),category TEXT NOT NULL,menu TEXT NOT NULL,travel TEXT NOT NULL,faq TEXT NOT NULL,tributes TEXT NOT NULL);
+INSERT OR IGNORE INTO site_sections VALUES(1,'quinceanera','','','','');
+CREATE TABLE IF NOT EXISTS site_versions(id TEXT PRIMARY KEY, payload TEXT NOT NULL, created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS publication(id INTEGER PRIMARY KEY CHECK(id=1), active_id TEXT REFERENCES site_versions(id));
+INSERT OR IGNORE INTO publication VALUES(1,NULL);
+CREATE TABLE IF NOT EXISTS media_reactions(media_id TEXT NOT NULL REFERENCES media(id),guest_id TEXT NOT NULL REFERENCES guests(id),PRIMARY KEY(media_id,guest_id));
+CREATE TABLE IF NOT EXISTS media_reports(id TEXT PRIMARY KEY,media_id TEXT NOT NULL REFERENCES media(id),guest_id TEXT NOT NULL REFERENCES guests(id),reason TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL,UNIQUE(media_id,guest_id));
+"""
+FIFTH_SCHEMA="""
+CREATE TABLE IF NOT EXISTS guest_members(id TEXT PRIMARY KEY,guest_id TEXT NOT NULL REFERENCES guests(id),name TEXT NOT NULL,position INTEGER NOT NULL,code TEXT UNIQUE NOT NULL,checked_at TEXT,UNIQUE(guest_id,position));
+"""
 # Demo scope: event time in Mato Grosso (UTC-04:00). Production uses an IANA timezone per event.
 EVENT_TZ=datetime.timezone(datetime.timedelta(hours=-4))
 PLANS={'free':(1,3,False),'essencial':(3,10,False),'completo':(20,50,True),'luxo':(50,100,True)}
@@ -74,7 +86,27 @@ def capacity(conn,table_id,excluded=None):
     occupants=rows(conn,'SELECT * FROM guests WHERE table_id=? AND id!=?',(table_id,excluded or ''))
     return t['capacity']-sum(reserved(g) for g in occupants)
 def guest_for(conn,token): return row(conn,'SELECT * FROM guests WHERE token=?',(token,))
-def safe_guest(g): return {k:g[k] for k in ('name','family','max_count','status','count','table_id','checked_at')}
+def guest_members(c,g):return rows(c,'SELECT id,name,checked_at FROM guest_members WHERE guest_id=? ORDER BY position',(g['id'],))
+def attendance(c,g):
+    members=guest_members(c,g)
+    return {'members':members,'checked_count':sum(1 for m in members if m['checked_at']) if members else (g['count'] if g['checked_at'] else 0)}
+def safe_guest(c,g):return {**{k:g[k] for k in ('name','family','max_count','status','count','table_id','checked_at')},**attendance(c,g)}
+def admin_guests(c):return [{**g,**attendance(c,g)} for g in rows(c,'SELECT * FROM guests ORDER BY name')]
+def save_members(c,g,status,count,d):
+    previous=guest_members(c,g)
+    if status=='declined':
+        if d.get('members') not in (None,[]):raise ApiError(400,'Recusa nao admite integrantes confirmados.')
+        c.execute('DELETE FROM guest_members WHERE guest_id=?',(g['id'],));return
+    if 'members' not in d:
+        if previous:raise ApiError(400,'Informe os integrantes confirmados.')
+        return
+    names=d['members']
+    if not isinstance(names,list) or len(names)!=count:raise ApiError(400,'Informe um nome para cada pessoa confirmada.')
+    names=[string({'name':n},'name',120) for n in names]
+    if [m['name'] for m in previous]==names:return
+    c.execute('DELETE FROM guest_members WHERE guest_id=?',(g['id'],))
+    c.executemany('INSERT INTO guest_members(id,guest_id,name,position,code) VALUES(?,?,?,?,?)',[(new_id(),g['id'],n,i,secrets.token_hex(24)) for i,n in enumerate(names)])
+
 def read_image(value):
     if not isinstance(value,str): raise ApiError(400,'Imagem invalida.')
     m=re.fullmatch(r'data:(image/jpeg|image/png);base64,([A-Za-z0-9+/=]+)',value)
@@ -147,7 +179,7 @@ def qr_data(value):
     buf=io.BytesIO();qrcode.make(value).save(buf,format='PNG')
     return 'data:image/png;base64,'+base64.b64encode(buf.getvalue()).decode()
 def calendar_file(c):
-    e=row(c,'SELECT title,date,time,venue FROM event WHERE id=1'); x=controls(c)
+    e=site_public(c)['event']; x=controls(c)
     def escape(v):return v.replace('\\','\\\\').replace('\r\n','\n').replace('\r','\n').replace('\n','\\n').replace(';','\\;').replace(',','\\,')
     start=datetime.datetime.fromisoformat(e['date']+'T'+e['time']).replace(tzinfo=EVENT_TZ).astimezone(datetime.timezone.utc)
     fmt=lambda v:v.strftime('%Y%m%dT%H%M%SZ')
@@ -196,6 +228,82 @@ def admin_third(c,path,method,d):
         c.execute('UPDATE event_controls SET album_token=? WHERE id=1',(secrets.token_hex(24),));return 200,{'ok':True}
     return None
 
+def site_draft(c):
+    return {'event':row(c,'SELECT title,date,time,venue,message,theme FROM event WHERE id=1'), 'design':design_for(c), 'sections':row(c,'SELECT category,menu,travel,faq,tributes FROM site_sections WHERE id=1')}
+def active_version(c): return row(c,'SELECT active_id FROM publication WHERE id=1')['active_id']
+def site_public(c):
+    id=active_version(c)
+    return json.loads(row(c,'SELECT payload FROM site_versions WHERE id=?',(id,))['payload']) if id else site_draft(c)
+def publication_state(c):
+    active=active_version(c); draft=site_draft(c)
+    versions=[]
+    for v in rows(c,'SELECT id,payload,created_at FROM site_versions ORDER BY rowid DESC'):
+        versions.append({'id':v['id'],'created_at':v['created_at'],'title':json.loads(v['payload'])['event']['title']})
+    return {'active_id':active,'dirty':bool(active and site_public(c)!=draft),'versions':versions,'sections':draft['sections']}
+def admin_fourth(c,path,method,d):
+    if path=='/api/site-sections' and method=='PUT':
+        category=d.get('category')
+        if category not in ('quinceanera','birthday','wedding','anniversary','graduation','corporate','other'):raise ApiError(400,'Categoria invalida.')
+        fields=[string(d,k,2000,True) for k in ('menu','travel','faq','tributes')]
+        c.execute('UPDATE site_sections SET category=?,menu=?,travel=?,faq=?,tributes=? WHERE id=1',(category,*fields));return 200,{'ok':True}
+    if method!='POST':return None
+    if path=='/api/publish':
+        draft=site_draft(c); active=active_version(c)
+        if active and draft==site_public(c):return 200,{'id':active,'unchanged':True}
+        if c.execute('SELECT COUNT(*) FROM site_versions').fetchone()[0]>=100:raise ApiError(409,'Limite local de versoes atingido.')
+        id=new_id();c.execute('INSERT INTO site_versions VALUES(?,?,?)',(id,json.dumps(draft,ensure_ascii=False),now()));c.execute('UPDATE publication SET active_id=? WHERE id=1',(id,));return 201,{'id':id}
+    if path=='/api/publish-restore':
+        v=json.loads(row(c,'SELECT payload FROM site_versions WHERE id=?',(string(d,'id',32),))['payload'])
+        e=v['event'];c.execute('UPDATE event SET title=?,date=?,time=?,venue=?,message=?,theme=? WHERE id=1',tuple(e[k] for k in ('title','date','time','venue','message','theme')))
+        design=v['design'];c.execute('UPDATE design SET monogram=?,subtitle=?,dress=?,schedule=?,parking=?,story=?,layout=?,accent=? WHERE id=1',tuple(design[k] for k in ('monogram','subtitle','dress','schedule','parking','story','layout','accent')))
+        sections=v['sections'];c.execute('UPDATE site_sections SET category=?,menu=?,travel=?,faq=?,tributes=? WHERE id=1',tuple(sections[k] for k in ('category','menu','travel','faq','tributes')));return 200,{'ok':True}
+    if path=='/api/invite-rotate':
+        g=row(c,'SELECT id FROM guests WHERE id=?',(string(d,'id',32),));token=secrets.token_urlsafe(24)
+        c.execute('UPDATE guests SET token=? WHERE id=?',(token,g['id']));c.execute('UPDATE tickets SET code=? WHERE guest_id=?',(secrets.token_hex(24),g['id']));c.execute('UPDATE guest_members SET code=lower(hex(randomblob(24))) WHERE guest_id=?',(g['id'],));return 200,{'token':token}
+    if path=='/api/report-resolve':
+        r=row(c,'SELECT * FROM media_reports WHERE id=?',(string(d,'id',32),));hide=d.get('hide')
+        if type(hide) is not bool:raise ApiError(400,'Decisao invalida.')
+        if r['status']!='pending':raise ApiError(409,'Denuncia ja revisada.')
+        if hide:c.execute("UPDATE media SET status='rejected' WHERE id=?",(r['media_id'],))
+        c.execute("UPDATE media_reports SET status='resolved' WHERE id=?",(r['id'],));return 200,{'ok':True}
+    return None
+
+def gallery_reactions(c,g,action,d):
+    if action=='reaction' and g['status']!='confirmed':raise ApiError(403,'Confirme a presenca para participar.')
+    m=row(c,"SELECT id FROM media WHERE id=? AND status='approved'",(string(d,'id',32),))
+    if action=='reaction':
+        liked=d.get('liked')
+        if type(liked) is not bool:raise ApiError(400,'Reacao invalida.')
+        if liked:c.execute('INSERT OR IGNORE INTO media_reactions VALUES(?,?)',(m['id'],g['id']))
+        else:c.execute('DELETE FROM media_reactions WHERE media_id=? AND guest_id=?',(m['id'],g['id']))
+        return 200,{'ok':True}
+    reason=d.get('reason')
+    if reason not in ('privacy','inappropriate','other'):raise ApiError(400,'Motivo invalido.')
+    if c.execute('SELECT 1 FROM media_reports WHERE media_id=? AND guest_id=?',(m['id'],g['id'])).fetchone():raise ApiError(409,'Denuncia ja enviada.')
+    id=new_id();c.execute('INSERT INTO media_reports VALUES(?,?,?,?,?,?)',(id,m['id'],g['id'],reason,'pending',now()));return 201,{'id':id}
+
+def event_report(c):
+    gs=rows(c,'SELECT id,status,count,max_count,checked_at FROM guests'); ex=rows(c,'SELECT cents,paid FROM expenses')
+    return {'event':row(c,'SELECT title,date FROM event WHERE id=1'),'generated_at':now(),
+        'guests':{'invited_max_people':sum(g['max_count'] for g in gs),'confirmed_people':sum(g['count'] for g in gs if g['status']=='confirmed'),'pending_max_people':sum(g['max_count'] for g in gs if g['status']=='pending'),'declined_max_people':sum(g['max_count'] for g in gs if g['status']=='declined'),'checked_in_people':sum(attendance(c,g)['checked_count'] for g in gs)},
+        'budget':{'planned_cents':row(c,'SELECT budget FROM event WHERE id=1')['budget'],'committed_cents':sum(x['cents'] for x in ex),'paid_cents':sum(x['cents'] for x in ex if x['paid'])},
+        'media':{x:c.execute('SELECT COUNT(*) FROM media WHERE status=?',(x,)).fetchone()[0] for x in ('approved','pending','rejected')},
+        'participation':{'poll_votes':c.execute('SELECT COUNT(*) FROM votes').fetchone()[0],'approved_messages':c.execute("SELECT COUNT(*) FROM messages WHERE status='approved'").fetchone()[0],'photo_likes':c.execute("SELECT COUNT(*) FROM media_reactions JOIN media ON media.id=media_reactions.media_id WHERE media.status='approved'").fetchone()[0]}}
+
+def memories_archive(c,root):
+    site=site_public(c); e=site['event'];buf=io.BytesIO();pictures=[]
+    with zipfile.ZipFile(buf,'w',compression=zipfile.ZIP_DEFLATED) as z:
+        for m in rows(c,"SELECT * FROM media WHERE status='approved' ORDER BY created_at,id"):
+            file=root/'media'/m['id']
+            if not file.is_file():raise ApiError(409,'Arquivo ausente; revise o album.')
+            name='media/'+m['id']+('.png' if m['mime']=='image/png' else '.jpg')
+            z.writestr(name,clean_image(file.read_bytes(),m['mime']));pictures.append('<img src="'+name+'" alt="Memoria aprovada" loading="lazy">')
+        messages=''.join('<blockquote>'+html.escape(m['text'])+'</blockquote>' for m in rows(c,"SELECT text FROM messages WHERE status='approved' ORDER BY created_at"))
+        title=html.escape(e['title']);description=html.escape(e['message'])
+        document="""<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'"><title>"""+title+'</title><style>body{margin:0 auto;max-width:900px;padding:32px;font:16px system-ui;color:#432b36;background:#fff8f4}h1{font:42px Georgia}img{width:100%;height:auto;border-radius:10px;display:block}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px}blockquote{margin:12px 0;padding:14px;background:#f5e8e4;white-space:pre-wrap}</style><h1>'+title+'</h1><p>'+description+'</p><h2>Memorias</h2><section>'+''.join(pictures)+'</section><h2>Recados</h2>'+messages+'<p>Recordacao privada. Compartilhe somente com autorizacao.</p></html>'
+        z.writestr('index.html',document)
+    return buf.getvalue()
+
 def plan_for(c): return row(c,'SELECT plan FROM demo_plan WHERE id=1')['plan']
 def design_for(c): return row(c,'SELECT monogram,subtitle,dress,schedule,parking,story,layout,accent FROM design WHERE id=1')
 def polls_for(c,guest_id=None):
@@ -217,16 +325,30 @@ def public_experience(c,g):
     gifts=rows(c,'SELECT id,name,reserved_by FROM gifts ORDER BY rowid')
     for gift in gifts:
         owner=gift.pop('reserved_by'); gift['reserved']=bool(owner); gift['mine']=owner==g['id']
-    return {'design':design_for(c),'dj_enabled':PLANS[plan_for(c)][2],'polls':polls_for(c,g['id']),'missions':ms,'gifts':gifts,'messages':rows(c,"SELECT text FROM messages WHERE status='approved' ORDER BY created_at DESC LIMIT 100"),'table':row(c,'SELECT name FROM tables WHERE id=?',(g['table_id'],))['name'] if g['table_id'] else None}
+    site=site_public(c)
+    return {'design':site['design'],'sections':site['sections'],'dj_enabled':PLANS[plan_for(c)][2],'polls':polls_for(c,g['id']),'missions':ms,'gifts':gifts,'messages':rows(c,"SELECT text FROM messages WHERE status='approved' ORDER BY created_at DESC LIMIT 100"),'table':row(c,'SELECT name FROM tables WHERE id=?',(g['table_id'],))['name'] if g['table_id'] else None}
 def do_checkin(c,g):
+    if guest_members(c,g):raise ApiError(409,'Use o ingresso individual de cada integrante.')
     if g['checked_at']: raise ApiError(409,'Entrada ja registrada.')
     if g['status']!='confirmed': raise ApiError(409,'Confirme a presenca antes do check-in.')
     c.execute('UPDATE guests SET checked_at=? WHERE id=?',(now(),g['id']))
     return {'ok':True,'name':g['name'],'count':g['count']}
+def do_member_checkin(c,m):
+    g=row(c,'SELECT * FROM guests WHERE id=?',(m['guest_id'],))
+    if g['status']!='confirmed':raise ApiError(409,'Confirme a presenca antes do check-in.')
+    if m['checked_at']:raise ApiError(409,'Entrada ja registrada.')
+    checked=now();c.execute('UPDATE guest_members SET checked_at=? WHERE id=?',(checked,m['id']))
+    n=attendance(c,g)['checked_count']
+    if n==g['count']:c.execute('UPDATE guests SET checked_at=? WHERE id=?',(checked,g['id']))
+    return {'ok':True,'name':m['name'],'count':1,'group_checked_count':n}
 def ticket_for(c,g):
     if g['status']!='confirmed': raise ApiError(409,'Confirme a presenca para liberar o ingresso.')
+    members=rows(c,'SELECT id,name,code,checked_at FROM guest_members WHERE guest_id=? ORDER BY position',(g['id'],))
+    if members:
+        for m in members:m['code']='C360M:'+m['code'];m['qr']=qr_data(m['code'])
+        return {'kind':'individual','count':g['count'],'members':members}
     code='C360:'+row(c,'SELECT code FROM tickets WHERE guest_id=?',(g['id'],))['code']
-    return {'code':code,'qr':qr_data(code),'count':g['count']}
+    return {'kind':'group','code':code,'qr':qr_data(code),'count':g['count']}
 
 def guest_plus(c,g,action,method,d):
     if action=='experience' and method=='GET': return 200,public_experience(c,g)
@@ -262,6 +384,7 @@ def admin_plus(c,path,method,d):
     if method!='POST': raise ApiError(404,'Recurso nao encontrado.')
     if path=='/api/qr-checkin':
         code=string(d,'code',80)
+        if re.fullmatch('C360M:[a-f0-9]{48}',code):return 200,do_member_checkin(c,row(c,'SELECT * FROM guest_members WHERE code=?',(code[6:],)))
         if not re.fullmatch('C360:[a-f0-9]{48}',code): raise ApiError(404,'Ingresso invalido.')
         g=row(c,'SELECT guests.* FROM guests JOIN tickets ON tickets.guest_id=guests.id WHERE tickets.code=?',(code[5:],));return 200,do_checkin(c,g)
     if path=='/api/demo-plan':
@@ -303,6 +426,8 @@ def make_server(root:Path,password:str,port=8765,demo=False):
         c.executescript(SCHEMA)
         c.executescript(PLUS_SCHEMA)
         c.executescript(THIRD_SCHEMA)
+        c.executescript(FOURTH_SCHEMA)
+        c.executescript(FIFTH_SCHEMA)
         if demo and not c.execute('SELECT 1 FROM guests LIMIT 1').fetchone():
             for name,family,n,status,count in [('Mariana Costa','Amigas',1,'confirmed',1),('Familia Almeida','Familia',4,'confirmed',4),('Beatriz Martins','Amigas',1,'confirmed',1),('Familia Ribeiro','Familia',3,'pending',0),('Ana Clara','Amigas',1,'pending',0),('Familia Ferreira','Familia',2,'declined',0)]:
                 c.execute('INSERT INTO guests(id,name,family,token,max_count,status,count) VALUES(?,?,?,?,?,?,?)',(new_id(),name,family,secrets.token_urlsafe(24),n,status,count))
@@ -352,7 +477,7 @@ def make_server(root:Path,password:str,port=8765,demo=False):
                 self.send(200,{'ok':True},extra={'Set-Cookie':f'celebra_session={session}; HttpOnly; SameSite=Strict; Path=/'}); return
             if path=='/api/logout' and method=='POST':
                 self.send(200,{'ok':True},extra={'Set-Cookie':'celebra_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'}); return
-            invite=re.fullmatch(r'/api/invite/([A-Za-z0-9_-]{20,64})(?:/(media|gallery|experience|ticket|vote|song|message|reserve|calendar)(?:/([a-f0-9]{32}))?)?',path)
+            invite=re.fullmatch(r'/api/invite/([A-Za-z0-9_-]{20,64})(?:/(media|gallery|experience|ticket|vote|song|message|reserve|calendar|reaction|report)(?:/([a-f0-9]{32}))?)?',path)
             if not invite and path.startswith('/api/invite/'): raise ApiError(404,'Convite nao encontrado.')
             album=re.fullmatch(r'/api/album-access/([a-f0-9]{48})',path)
             if not invite and not album and not self.authenticated(): raise ApiError(401,'Entre no painel para continuar.')
@@ -361,19 +486,20 @@ def make_server(root:Path,password:str,port=8765,demo=False):
                 if album:
                     x=controls(c)
                     if not hmac.compare_digest(album.group(1),x['album_token']):raise ApiError(404,'Link de album invalido ou revogado.')
-                    if method=='GET':self.send(200,{'title':row(c,'SELECT title FROM event WHERE id=1')['title'],'open':bool(x['uploads_open'])});return
+                    if method=='GET':self.send(200,{'title':site_public(c)['event']['title'],'open':bool(x['uploads_open'])});return
                     if method=='POST':self.send(201,save_photo(c,root,d.get('data')));return
                     raise ApiError(404,'Recurso nao encontrado.')
                 if invite:
                     token,action,mid=invite.groups(); g=guest_for(c,token)
-                    if not action and method=='GET': result={'event':row(c,'SELECT title,date,time,venue,message,theme FROM event WHERE id=1'),'guest':safe_guest(g),'rsvp':rsvp_state(c,g['id']),'uploads_open':bool(controls(c)['uploads_open'])}
+                    if not action and method=='GET': result={'event':site_public(c)['event'],'guest':safe_guest(c,g),'rsvp':rsvp_state(c,g['id']),'uploads_open':bool(controls(c)['uploads_open'])}
                     elif not action and method=='POST':
                         if not accepting(c):raise ApiError(409,'Prazo de confirmacao encerrado.')
                         status=d.get('status'); count=number(d,'count',0,g['max_count'])
                         if status not in ('confirmed','declined') or (status=='confirmed' and count<1) or (status=='declined' and count!=0): raise ApiError(400,'Confirmacao invalida.')
-                        if g['checked_at']: raise ApiError(409,'Entrada registrada; fale com a organizacao.')
+                        if attendance(c,g)['checked_count']: raise ApiError(409,'Entrada registrada; fale com a organizacao.')
                         if g['table_id'] and count>capacity(c,g['table_id'],g['id']): raise ApiError(409,'Mesa sem lugares suficientes.')
                         save_answers(c,g,status,d)
+                        save_members(c,g,status,count,d)
                         c.execute('UPDATE guests SET status=?,count=? WHERE id=?',(status,count,g['id'])); result={'ok':True}
                     elif action=='calendar' and method=='GET' and not mid:
                         self.send(200,calendar_file(c),'text/calendar; charset=utf-8',{'Content-Disposition':'attachment; filename=celebracao.ics'});return
@@ -387,14 +513,23 @@ def make_server(root:Path,password:str,port=8765,demo=False):
                         result=save_photo(c,root,d.get('data'),g['id'],mission_id);self.send(201,result);return
                     elif action=='gallery' and method=='GET' and not mid:
                         result=rows(c,"SELECT id,mime,created_at FROM media WHERE status='approved' ORDER BY created_at DESC")
-                        for m in result: m['url']=f'/api/invite/{token}/media/{m["id"]}'
+                        for m in result:
+                            m['url']=f'/api/invite/{token}/media/{m["id"]}'
+                            m['likes']=c.execute('SELECT COUNT(*) FROM media_reactions WHERE media_id=?',(m['id'],)).fetchone()[0]
+                            m['liked']=bool(c.execute('SELECT 1 FROM media_reactions WHERE media_id=? AND guest_id=?',(m['id'],g['id'])).fetchone())
                     elif action=='media' and method=='GET' and mid:
                         self.file(row(c,"SELECT * FROM media WHERE id=? AND status='approved'",(mid,)),shared=True); return
+                    elif not mid and action in ('reaction','report') and method=='POST':
+                        status,result=gallery_reactions(c,g,action,d);c.commit();self.send(status,result);return
                     elif not mid and action in ('experience','ticket','vote','song','message','reserve'):
                         status,result=guest_plus(c,g,action,method,d); c.commit();self.send(status,result);return
                     else: raise ApiError(404,'Recurso nao encontrado.')
                 elif path=='/api/state' and method=='GET':
-                    result={'event':row(c,'SELECT * FROM event WHERE id=1'),'guests':rows(c,'SELECT * FROM guests ORDER BY name'),'tables':rows(c,'SELECT * FROM tables ORDER BY name'),'expenses':rows(c,'SELECT * FROM expenses ORDER BY name'),'media':rows(c,'SELECT * FROM media ORDER BY created_at DESC'),'tasks':rows(c,'SELECT * FROM tasks ORDER BY id'),'plus':plus_state(c),'rsvp':rsvp_state(c),'album':{'open':bool(controls(c)['uploads_open'])}}
+                    result={'event':row(c,'SELECT * FROM event WHERE id=1'),'guests':admin_guests(c),'tables':rows(c,'SELECT * FROM tables ORDER BY name'),'expenses':rows(c,'SELECT * FROM expenses ORDER BY name'),'media':rows(c,'SELECT * FROM media ORDER BY created_at DESC'),'tasks':rows(c,'SELECT * FROM tasks ORDER BY id'),'plus':plus_state(c),'rsvp':rsvp_state(c),'album':{'open':bool(controls(c)['uploads_open'])},'publication':publication_state(c),'media_reports':rows(c,'SELECT id,media_id,reason,status,created_at FROM media_reports ORDER BY created_at DESC')}
+                elif path=='/api/event-report' and method=='GET':
+                    result=event_report(c)
+                elif path=='/api/memories.zip' and method=='GET':
+                    self.send(200,memories_archive(c,root),'application/zip',{'Content-Disposition':'attachment; filename=celebra-memorias.zip'});return
                 elif path=='/api/album-link' and method=='GET':
                     x=controls(c); url=f'http://{host}/#album={x["album_token"]}'
                     result={'token':x['album_token'],'url':url,'qr':qr_data(url),'open':bool(x['uploads_open'])}
@@ -406,6 +541,8 @@ def make_server(root:Path,password:str,port=8765,demo=False):
                     c.execute('UPDATE event SET title=?,date=?,time=?,venue=?,message=?,budget=?,theme=? WHERE id=1',(title,date,time,venue,message,budget,theme)); result={'ok':True}
                 elif path=='/api/guests' and method=='POST':
                     gid=new_id(); token=secrets.token_urlsafe(24); c.execute('INSERT INTO guests(id,name,family,token,max_count) VALUES(?,?,?,?,?)',(gid,string(d,'name'),string(d,'group',80,True),token,number(d,'limit',1,50))); result=row(c,'SELECT * FROM guests WHERE id=?',(gid,)); c.commit(); self.send(201,result); return
+                elif path=='/api/member-checkin' and method=='POST':
+                    result=do_member_checkin(c,row(c,'SELECT * FROM guest_members WHERE id=?',(string(d,'id',32),)))
                 elif path=='/api/checkin' and method=='POST':
                     g=row(c,'SELECT * FROM guests WHERE id=?',(string(d,'id',32),))
                     result=do_checkin(c,g)
@@ -439,7 +576,7 @@ def make_server(root:Path,password:str,port=8765,demo=False):
                             z.write(file,m['id']+('.png' if m['mime']=='image/png' else '.jpg'))
                     self.send(200,buf.getvalue(),'application/zip',{'Content-Disposition':'attachment; filename="celebra-album.zip"'});return
                 else:
-                    status,result=admin_third(c,path,method,d) or admin_plus(c,path,method,d);c.commit();self.send(status,result);return
+                    status,result=admin_fourth(c,path,method,d) or admin_third(c,path,method,d) or admin_plus(c,path,method,d);c.commit();self.send(status,result);return
                 c.commit()
                 self.send(200,result)
         def run(self):

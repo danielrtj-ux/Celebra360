@@ -1,6 +1,6 @@
 # SPEC-memories — Pós-evento e recordações
 
-Versão 0.3 · proposta de especificação · 13/12/2026
+Versão 0.5 · proposta de especificação · 13/12/2026
 
 ## Objetivo
 Devolver a memória digital ao responsável, com portabilidade.
@@ -24,3 +24,6 @@ Testes unitários de regras, integração com banco real de teste e E2E de estad
 
 ## Gate
 Validar especificação, contrato, decisão de arquitetura e dependências antes da implementação; não ativar serviços pagos ou publicar sem autorização específica.
+
+## Delta verificado da alpha 0.5
+HTML offline com fotos sanitizadas e recados aprovados, relatório agregado JSON; não é exportação integral nem política de retenção. Veja evidências e critérios não atendidos na matriz.

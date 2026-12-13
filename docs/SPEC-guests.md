@@ -1,6 +1,6 @@
 # SPEC-guests — Convidados e RSVP
 
-Versão 0.3 · proposta de especificação · 13/12/2026
+Versão 0.5 · proposta de especificação · 13/12/2026
 
 ## Objetivo
 Concentrar lista, famílias, respostas e quantidades para o buffet.
@@ -24,3 +24,6 @@ Testes unitários de regras, integração com banco real de teste e E2E de estad
 
 ## Gate
 Validar especificação, contrato, decisão de arquitetura e dependências antes da implementação; não ativar serviços pagos ou publicar sem autorização específica.
+
+## Delta verificado da alpha 0.5
+Nomes opcionais por pessoa confirmada, isolados por convite; revogação de token e códigos, contagem nominal e bloqueio de alteração após chegada. Veja evidências e critérios não atendidos na matriz.

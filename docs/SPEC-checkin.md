@@ -1,6 +1,6 @@
 # SPEC-checkin — Recepção e check-in
 
-Versão 0.3 · proposta de especificação · 13/12/2026
+Versão 0.5 · proposta de especificação · 13/12/2026
 
 ## Objetivo
 Registrar chegada com ingresso individual e operação resiliente.
@@ -24,3 +24,6 @@ Testes unitários de regras, integração com banco real de teste e E2E de estad
 
 ## Gate
 Validar especificação, contrato, decisão de arquitetura e dependências antes da implementação; não ativar serviços pagos ou publicar sem autorização específica.
+
+## Delta verificado da alpha 0.5
+QR individual por nome, chegada parcial, validação manual e concorrência; grupo legado preservado. Sem regras de janela, dispositivo ou offline. Veja evidências e critérios não atendidos na matriz.

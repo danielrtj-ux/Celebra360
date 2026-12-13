@@ -1,6 +1,6 @@
 # SPEC-events — Eventos e site
 
-Versão 0.3 · proposta de especificação · 13/12/2026
+Versão 0.5 · proposta de especificação · 13/12/2026
 
 ## Objetivo
 Criar e publicar um site privado, acessível e configurável.
@@ -24,3 +24,6 @@ Testes unitários de regras, integração com banco real de teste e E2E de estad
 
 ## Gate
 Validar especificação, contrato, decisão de arquitetura e dependências antes da implementação; não ativar serviços pagos ou publicar sem autorização específica.
+
+## Delta verificado da alpha 0.5
+Categoria e seções textuais de cardápio, transporte, FAQ e homenagens; snapshots locais após primeira publicação; calendário segue versão publicada. Veja evidências e critérios não atendidos na matriz.

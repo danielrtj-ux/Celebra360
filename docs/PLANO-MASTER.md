@@ -1,6 +1,6 @@
 # Celebra360 — Plano Master de Produto e Engenharia
 
-Versão de planejamento 0.3 · 13/12/2026 · foco inicial: festas de 15 anos no Brasil.
+Versão de planejamento 0.5 · 13/12/2026 · foco inicial: festas de 15 anos no Brasil.
 
 ## 1. Objetivo e posicionamento
 
@@ -29,7 +29,7 @@ Personas: responsável pela festa; debutante e familiares; convidado sem necessi
 | 15. Profissionais | Multiempresa, múltiplos eventos/clientes, equipe, CRM de eventos, marca branca, domínio, API/webhook, papéis e métricas por cliente |
 | 16. Administração e operação | Suporte, moderação, auditoria, abuse reports, monitoramento, quotas, backups, incidentes, solicitações LGPD, acessibilidade, métricas de ativação e receita |
 
-O mapa técnico usa 17 SPECs ao separar check-in e seating. A [matriz de paridade](MATRIZ-PARIDADE.md) detalha funcionalidades atômicas, inclusive lacunas. Os [20 serviços pesquisados](REFERENCIAS-COMPETITIVAS.md) são referências, não prova de disponibilidade comercial atual nem autorização de cópia de ativos.
+O roteiro `EXECUCAO-PRODUCAO.md` organiza o restante por marcos verificáveis. O mapa técnico usa 17 SPECs ao separar check-in e seating. A [matriz de paridade](MATRIZ-PARIDADE.md) detalha funcionalidades atômicas, inclusive lacunas. Os [20 serviços pesquisados](REFERENCIAS-COMPETITIVAS.md) são referências, não prova de disponibilidade comercial atual nem autorização de cópia de ativos.
 
 ## 3. Comercial
 
@@ -47,7 +47,7 @@ Fronteiras: eventos/identidade → convites e convidados → planejamento/check-
 
 | Fase | Resultado verificável |
 |---|---|
-| Alpha 0.1–0.3 | Validação local de domínio, convites, gestão, check-in, interações e mídia; preservação da baseline e CI proposta |
+| Alpha 0.1–0.5 | Validação local de domínio, convites, gestão, check-in, interações e mídia; preservação da baseline e CI proposta |
 | 1 — Fundação comercial | Auth, tenants, RLS, migrations, staging, testes cross-tenant, ADRs e secrets |
 | 2 — Núcleo vendável | Editor e site, RSVP por pessoa, publicação e quotas, checkout sandbox, cobrança reconciliada |
 | 3 — Organização e recepção | Finanças, fornecedor, mesas/planta, entrada individual, dispositivos, fila offline e comunicação autorizada |
@@ -70,4 +70,4 @@ Comparar fluxos com tarefas reproduzíveis (tempo, erros, passos, acessibilidade
 
 ## 8. Estado desta entrega
 
-Alpha local 0.3: testes HTTP aprovados; teste integrado de browser bloqueado no ambiente. Não há paridade total, conta multiempresa, infraestrutura pública, checkout, IA conectada, domínio nem deploy. A matriz marca o que existe, o que é parcial e o que falta. Repositório remoto ainda não recebeu push; usar procedimento Git após autorização de escrita. Preços, stack de produção, nome/marca, provedor, SLA e prazo ainda precisam de validação.
+Alpha local 0.5: 39 testes HTTP aprovados; teste integrado de browser bloqueado no ambiente. Não há paridade total, conta multiempresa, infraestrutura pública, checkout, IA conectada, domínio nem deploy. A matriz marca o que existe, o que é parcial e o que falta. Repositório remoto ainda não recebeu push; usar procedimento Git após autorização de escrita. Preços, stack de produção, nome/marca, provedor, SLA e prazo ainda precisam de validação.

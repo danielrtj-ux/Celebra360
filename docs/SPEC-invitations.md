@@ -1,6 +1,6 @@
 # SPEC-invitations — Identidade visual e convites
 
-Versão 0.3 · proposta de especificação · 13/12/2026
+Versão 0.5 · proposta de especificação · 13/12/2026
 
 ## Objetivo
 Criar uma experiência visual original e coerente em todos os materiais.
@@ -24,3 +24,6 @@ Testes unitários de regras, integração com banco real de teste e E2E de estad
 
 ## Gate
 Validar especificação, contrato, decisão de arquitetura e dependências antes da implementação; não ativar serviços pagos ou publicar sem autorização específica.
+
+## Delta verificado da alpha 0.5
+Histórico local de publicação (até 100 versões) e restauração para rascunho. Editor livre, exportação de arte e autosave pendentes. Veja evidências e critérios não atendidos na matriz.

@@ -1,10 +1,10 @@
 # Celebra360 — instruções de contribuição
 
 ## Identidade
-Projeto independente, repositório pretendido `danielrtj-ux/Celebra360`. Não altere outros repositórios, sistemas, contas ou infraestrutura. Alpha 0.3: servidor local de demonstração, um evento, dados fictícios. A arquitetura comercial é uma proposta em `docs/PLANO-MASTER.md`.
+Projeto independente, repositório pretendido `danielrtj-ux/Celebra360`. Não altere outros repositórios, sistemas, contas ou infraestrutura. Alpha 0.5: servidor local de demonstração, um evento, dados fictícios. A arquitetura comercial é uma proposta em `docs/PLANO-MASTER.md`.
 
 ## Procedimento
-1. Leia o README, `docs/MATRIZ-PARIDADE.md`, `docs/BACKLOG.md` e as SPECs afetadas. Escolha uma fatia vertical pequena com ID de requisito e critério de aceite. Preserve APIs, dados e os casos de regressão. Não confunda plano com código entregue.
+1. Leia o README, `docs/MATRIZ-PARIDADE.md`, `docs/BACKLOG.md`, `docs/EXECUCAO-PRODUCAO.md` e as SPECs afetadas. Escolha uma fatia vertical pequena com ID de requisito e critério de aceite. Preserve APIs, dados e os casos de regressão. Não confunda plano com código entregue.
 2. Crie uma branch curta a partir da base atualizada. Registre baseline e mudanças. Teste primeiro a regra que falha, implemente o mínimo e verifique a regressão; nenhuma migração destrutiva sem aprovação, backup e ensaio.
 3. Validar entradas e autorização no servidor, parametrizar SQL, limitar recursos, preservar privacidade. Proibido publicar fotos ou dados de menores, segredos, tokens, dumps ou dados reais. Não copiar código, marcas, textos, artes, modelos, mídia ou bases dos concorrentes sem licença; reproduzir comportamentos por especificação própria.
 4. Rodar `python -m unittest discover -s tests -v`, `node --check public/app.js`, `python scripts/check_parity.py`; testar navegador e acessibilidade quando autorizado. Não mascarar falha nem transformar teste bloqueado em aprovado.

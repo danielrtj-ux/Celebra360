@@ -1,6 +1,6 @@
 # Plano de engenharia — Celebra360
 
-**Estado:** alpha local 0.3 + proposta técnica. A aprovação do plano master permite iniciar o trabalho; as especificações abaixo são propostas versionáveis, não uma certificação de produção.
+**Estado:** alpha local 0.5 + proposta técnica. A aprovação do plano master permite iniciar o trabalho; as especificações abaixo são propostas versionáveis, não uma certificação de produção.
 
 ## Contrato da entrega
 
@@ -16,19 +16,19 @@
 | ID estável | Responsabilidade | Dependências | Estado alpha |
 |---|---|---|---|
 | identity | Usuário, organização, autorização | — | Sessão local de um administrador |
-| events | Evento, site, configuração | identity | Um evento editável |
-| invitations | Editor, identidade, publicação | events | 3 temas, layouts e editor de seções |
-| guests | Lista, famílias e RSVP | events | Cadastro, lote, token, confirmação, perguntas, prazo e exportação |
+| events | Evento, site, configuração | identity | Um evento editável, categorias e publicação versionada |
+| invitations | Editor, identidade, publicação | events | 3 temas, layouts, seções e versões |
+| guests | Lista, famílias e RSVP | events | Cadastro, lote, token, confirmação, perguntas, prazo, nomes, rotação de link e exportação |
 | billing | Planos, direitos, pagamentos e quotas | identity, events | Catálogo e direitos simulados |
 | communication | Mensagens, lembretes e entregas | guests, billing | Copiar link local |
 | planning | Orçamento, fornecedores, contratos e tarefas | events | Despesas, fornecedores e checklist |
 | seating | Lugares e planta do salão | guests | Mesa e capacidade |
-| checkin | Entradas e recepção | guests, seating | QR e registro manual por convite |
-| media | Captura, upload, álbuns e moderação | guests, billing | Fotos locais moderadas, QR de envio e derivados |
+| checkin | Entradas e recepção | guests, seating | QR e registro manual por pessoa ou grupo legado |
+| media | Captura, upload, álbuns e moderação | guests, billing | Fotos locais moderadas, QR de envio, derivados, curtidas e denúncias |
 | live | Exibição aprovada e controle remoto | media | Slideshow local e mensagens |
 | entertainment | Missões, jogos, quizzes, DJ | live, guests | Enquetes, missões e pedidos de música |
 | gifts | Presentes, recados e homenagens | events, guests | Reservas e mural moderado |
-| memories | Arquivo, exportações, retrospectivas | media, gifts | Download individual e ZIP |
+| memories | Arquivo, exportações, retrospectivas | media, gifts | Download individual, ZIP, HTML offline e relatório |
 | ai | Assistência controlada | invitations, planning, media, entertainment | Planejado |
 | professionals | Multiempresa, equipe, CRM, API | identity, billing, checkin, planning | Planejado |
 | administration | Suporte, moderação, operações, telemetria | identity, billing, media | Planejado |
@@ -68,3 +68,5 @@ Nunca: segredo no código, acesso cruzado entre tenants, dados de menores públi
 - `PLANO-MASTER.md`: visão consolidada do produto e arquitetura.
 - `PARIDADE.json` / `MATRIZ-PARIDADE.md`: requisitos rastreados e evidência delimitada.
 - `DEPLOY-GIT.md`: CI, importação Git e gates de publicação.
+
+- `EXECUCAO-PRODUCAO.md`: fatias de entrega e condições de aceite, do estado atual até o lançamento.

@@ -1,4 +1,4 @@
-# Evidências — alpha 0.3
+# Evidências — alpha 0.5
 
 ## Execução observada (13/12/2026)
 
@@ -10,3 +10,11 @@
 - Segurança: BLOCKED para produção. Sem teste de carga, auditoria independente, homologação de dispositivos, checkout, deploy ou piloto real.
 
 A alpha é local, um evento, dados fictícios. O GitHub indicado não recebeu push por falta de permissão de escrita. Nenhum serviço pago contratado. O histórico da evidência original da alpha 0.1 permanece nos commits anteriores.
+
+## Incrementos 0.4–0.5 — 13/12/2026
+
+- Alpha 0.4: oito testes novos falharam antes da implementação (rotas/comportamentos ausentes) e passaram depois; teste adicional de denúncia por convite pendente reproduziu 403 e passou após correção.
+- Alpha 0.5: cinco testes novos reproduziram ausência de roster, ingresso individual e contabilização parcial; passaram após a implementação. Suíte completa: **39 testes HTTP, zero falhas/erros**. Preservados todos os 25 testes da 0.3.
+- Evidência inclui snapshot separado, restauração sem alterar orçamento, revogação de convite e códigos, curtidas idempotentes, denúncia privada, exportação sanitizada, relatório agregado, validação de nomes, congelamento do RSVP após chegada, check-in parcial e concorrência.
+- `node --check public/app.js`, compilação Python e `scripts/check_parity.py` verificados; 179 IDs rastreados (38 API, 49 parciais, 92 planejados).
+- O roteiro restante está em `EXECUCAO-PRODUCAO.md`. O teste browser foi ampliado; nova execução `CHROMIUM_PATH=/usr/bin/chromium python tests/browser_check.py` falhou no primeiro `page.goto` com `net::ERR_BLOCKED_BY_ADMINISTRATOR`. As novas asserções E2E não foram executadas. Não houve revisão independente nem gate comercial, CI remota, push ou deploy.

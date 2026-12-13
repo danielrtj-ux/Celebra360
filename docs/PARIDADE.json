@@ -1,5 +1,5 @@
 {
-  "version": "0.3",
+  "version": "0.5",
   "basis": "levantamento anterior de 20 concorrentes e Plano Master; sem certificação externa",
   "modules": {
     "identity": "Identidade e permissões",
@@ -81,9 +81,9 @@
       "id": "EVENTS-003",
       "module": "events",
       "feature": "Categorias: 15 anos, aniversário, casamento, bodas, formatura e corporativo",
-      "status": "P",
-      "evidence": "-",
-      "acceptance": "Criar evento por categoria e aplicar modelo adequado."
+      "status": "L",
+      "evidence": "test_extra_sections_and_design_are_versioned",
+      "acceptance": "Categoria selecionável e versionada; biblioteca de modelos específicos por categoria ainda pendente."
     },
     {
       "id": "EVENTS-004",
@@ -161,9 +161,9 @@
       "id": "EVENTS-013",
       "module": "events",
       "feature": "Linha do tempo e homenagens a familiares e padrinhos",
-      "status": "P",
-      "evidence": "-",
-      "acceptance": "Seções específicas configuráveis com texto e imagens."
+      "status": "L",
+      "evidence": "test_extra_sections_and_design_are_versioned",
+      "acceptance": "Homenagens textuais no site; linha do tempo, mídia e seções específicas ainda pendentes."
     },
     {
       "id": "EVENTS-014",
@@ -177,17 +177,17 @@
       "id": "EVENTS-015",
       "module": "events",
       "feature": "Cardápio publicado, hospedagem e transporte",
-      "status": "P",
-      "evidence": "-",
-      "acceptance": "Exibir e editar seções sem revelar dados restritos."
+      "status": "API",
+      "evidence": "test_extra_sections_and_design_are_versioned",
+      "acceptance": "Cardápio, transporte e hospedagem em seções textuais versionadas na alpha; integração externa não existe."
     },
     {
       "id": "EVENTS-016",
       "module": "events",
       "feature": "FAQ e contatos autorizados",
-      "status": "P",
-      "evidence": "-",
-      "acceptance": "Organizador publica respostas e contatos selecionados."
+      "status": "L",
+      "evidence": "test_extra_sections_and_design_are_versioned",
+      "acceptance": "Informações úteis/FAQ textual publicado; contatos estruturados, consentimentos e edição por item pendentes."
     },
     {
       "id": "EVENTS-017",
@@ -209,25 +209,25 @@
       "id": "EVENTS-019",
       "module": "events",
       "feature": "Rascunho, publicação, atualização em tempo real e versões",
-      "status": "L",
-      "evidence": "public/app.js",
-      "acceptance": "Edição local atualiza dados; publicação versionada pendente."
+      "status": "API",
+      "evidence": "test_publish_snapshot_keeps_draft_private",
+      "acceptance": "Publicação local separa rascunho, site e calendário; restauração de versão preserva orçamento; realtime comercial não existe."
     },
     {
       "id": "EVENTS-020",
       "module": "events",
       "feature": "Ocultar, reorganizar seções e SEO condicional",
-      "status": "P",
-      "evidence": "-",
-      "acceptance": "Seções desativadas não aparecem; evento privado não é indexado."
+      "status": "L",
+      "evidence": "public/app.js",
+      "acceptance": "Seções textuais vazias são omitidas; ordenação, configuração independente e SEO condicional pendentes."
     },
     {
       "id": "EVENTS-021",
       "module": "events",
       "feature": "PIN/senha, acesso granular, expiração e revogação",
       "status": "L",
-      "evidence": "test_guest_token_rsvp_limit_and_privacy",
-      "acceptance": "Token local existe; PIN, expiração e revogação ainda faltam."
+      "evidence": "test_revoke_guest_link_and_ticket_preserves_confirmation",
+      "acceptance": "Rotação de token e ingresso invalida os anteriores; PIN, expiração, escopos comerciais e tenant pendentes."
     },
     {
       "id": "INVITATIONS-001",
@@ -337,9 +337,9 @@
       "id": "INVITATIONS-014",
       "module": "invitations",
       "feature": "Duplicar modelos, histórico, undo/redo, autosave",
-      "status": "P",
-      "evidence": "-",
-      "acceptance": "Recuperar versão anterior sem perder alterações."
+      "status": "L",
+      "evidence": "test_restore_version_is_draft_only_and_preserves_budget",
+      "acceptance": "Histórico de publicações e restauração em rascunho; duplicação de templates, undo/redo e autosave pendentes."
     },
     {
       "id": "INVITATIONS-015",
@@ -385,9 +385,9 @@
       "id": "GUESTS-004",
       "module": "guests",
       "feature": "Titulares, acompanhantes e identificação individual",
-      "status": "L",
-      "evidence": "test_guest_token_rsvp_limit_and_privacy",
-      "acceptance": "Limite por grupo; nomes de cada integrante e aprovação extra pendentes."
+      "status": "API",
+      "evidence": "test_named_members_validation_and_privacy",
+      "acceptance": "Nomes opcionais por pessoa confirmada, total validado e ingresso individual; aprovação de acompanhantes nominais extras pendente."
     },
     {
       "id": "GUESTS-005",
@@ -401,9 +401,9 @@
       "id": "GUESTS-006",
       "module": "guests",
       "feature": "Confirmação parcial por integrante",
-      "status": "P",
-      "evidence": "-",
-      "acceptance": "Registrar cada pessoa separadamente e reconciliar total."
+      "status": "L",
+      "evidence": "test_named_ticket_rotation_and_response_changes",
+      "acceptance": "Grupo confirma subconjunto de pessoas identificadas e altera lista antes de qualquer chegada; roster de todos os convidados e recusas individuais explícitas pendentes."
     },
     {
       "id": "GUESTS-007",
@@ -737,9 +737,9 @@
       "id": "CHECKIN-006",
       "module": "checkin",
       "feature": "Entrada individual e controle de acesso por horário",
-      "status": "P",
-      "evidence": "-",
-      "acceptance": "Ingresso por pessoa, janela e status, sem dupla entrada."
+      "status": "L",
+      "evidence": "test_personal_ticket_and_partial_checkin",
+      "acceptance": "Ingresso individual e contagem parcial comprovados; janela de acesso por horário e dispositivos pendentes."
     },
     {
       "id": "CHECKIN-007",
@@ -762,8 +762,8 @@
       "module": "checkin",
       "feature": "Indicadores e orientação para a mesa",
       "status": "L",
-      "evidence": "public/app.js",
-      "acceptance": "Painel local de presença; fluxo integrado de orientação pendente."
+      "evidence": "test_personal_ticket_and_partial_checkin",
+      "acceptance": "Totais incluem entradas individuais; orientação operacional, indicadores por porta e realtime ainda pendentes."
     },
     {
       "id": "CHECKIN-010",
@@ -889,9 +889,9 @@
       "id": "MEDIA-015",
       "module": "media",
       "feature": "Curtidas, comentários moderados e denúncias",
-      "status": "P",
-      "evidence": "-",
-      "acceptance": "Interação autorizada, antiabuso, revisão e trilha."
+      "status": "L",
+      "evidence": "test_media_reports_private_and_resolvable",
+      "acceptance": "Curtidas idempotentes e denúncia moderada; comentários, trilha completa e proteção antiabuso comercial pendentes."
     },
     {
       "id": "MEDIA-016",
@@ -1209,25 +1209,25 @@
       "id": "MEMORIES-004",
       "module": "memories",
       "feature": "Fotolivro e livro de mensagens",
-      "status": "P",
-      "evidence": "-",
-      "acceptance": "Diagramação, prévia e PDF com aprovação."
+      "status": "L",
+      "evidence": "test_memories_zip_only_approved_sanitized_assets",
+      "acceptance": "Recados aprovados em HTML offline; diagramação, fotolivro e PDF pendentes."
     },
     {
       "id": "MEMORIES-005",
       "module": "memories",
       "feature": "Recordação offline do site",
-      "status": "P",
-      "evidence": "-",
-      "acceptance": "Exportar versão estática sem tokens, segredos ou dados alheios."
+      "status": "API",
+      "evidence": "test_memories_zip_only_approved_sanitized_assets",
+      "acceptance": "Recordação HTML offline com fotos sanitizadas e recados aprovados, sem tokens; não é cópia integral de todas as seções."
     },
     {
       "id": "MEMORIES-006",
       "module": "memories",
       "feature": "Relatório final, arquivo e renovação de retenção",
-      "status": "P",
-      "evidence": "-",
-      "acceptance": "Relatórios reconciliam presença, custos, uso; política transparente."
+      "status": "L",
+      "evidence": "test_event_report_only_aggregate_and_admin",
+      "acceptance": "Relatório agregado de presença, orçamento e participação; renovação, arquivo integral e retenção automatizada pendentes."
     },
     {
       "id": "BILLING-001",
