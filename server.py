@@ -1,5 +1,5 @@
 """Celebra360 local alpha. Bind only to loopback; do not deploy publicly."""
-import argparse, base64, binascii, datetime, hmac, html, io, json, os, re, secrets, sqlite3, sys, uuid, zipfile
+import argparse, base64, binascii, csv, datetime, hmac, html, io, json, os, re, secrets, sqlite3, sys, uuid, zipfile
 from contextlib import contextmanager
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -58,6 +58,13 @@ CREATE TABLE IF NOT EXISTS media_reports(id TEXT PRIMARY KEY,media_id TEXT NOT N
 """
 FIFTH_SCHEMA="""
 CREATE TABLE IF NOT EXISTS guest_members(id TEXT PRIMARY KEY,guest_id TEXT NOT NULL REFERENCES guests(id),name TEXT NOT NULL,position INTEGER NOT NULL,code TEXT UNIQUE NOT NULL,checked_at TEXT,UNIQUE(guest_id,position));
+"""
+# Additive planning metadata; the original expense and task tables remain authoritative.
+SIXTH_SCHEMA="""
+CREATE TABLE IF NOT EXISTS expense_details(expense_id TEXT PRIMARY KEY REFERENCES expenses(id), category TEXT NOT NULL, planned_cents INTEGER NOT NULL CHECK(planned_cents>=0), vendor_id TEXT REFERENCES vendors(id));
+CREATE TABLE IF NOT EXISTS installments(id TEXT PRIMARY KEY, expense_id TEXT NOT NULL REFERENCES expenses(id), cents INTEGER NOT NULL CHECK(cents>0), due TEXT NOT NULL, paid INTEGER NOT NULL DEFAULT 0 CHECK(paid IN (0,1)));
+CREATE INDEX IF NOT EXISTS installments_expense ON installments(expense_id);
+CREATE TABLE IF NOT EXISTS task_details(task_id TEXT PRIMARY KEY REFERENCES tasks(id), due TEXT, owner TEXT NOT NULL, priority TEXT NOT NULL CHECK(priority IN ('low','normal','high')));
 """
 # Demo scope: event time in Mato Grosso (UTC-04:00). Production uses an IANA timezone per event.
 EVENT_TZ=datetime.timezone(datetime.timedelta(hours=-4))
@@ -282,11 +289,106 @@ def gallery_reactions(c,g,action,d):
     if c.execute('SELECT 1 FROM media_reports WHERE media_id=? AND guest_id=?',(m['id'],g['id'])).fetchone():raise ApiError(409,'Denuncia ja enviada.')
     id=new_id();c.execute('INSERT INTO media_reports VALUES(?,?,?,?,?,?)',(id,m['id'],g['id'],reason,'pending',now()));return 201,{'id':id}
 
+def planning_date(d,key,optional=False):
+    value=string(d,key,10,optional)
+    if optional and not value:return None
+    try:
+        if datetime.date.fromisoformat(value).isoformat()!=value:raise ValueError()
+    except ValueError:raise ApiError(400,'Data invalida.')
+    return value
+
+# Days before the event. Templates add missing tasks only; existing work is never overwritten.
+CHECKLIST_TEMPLATES={
+    'quinceanera': [('Definir identidade visual',90),('Contratar buffet e salao',120),('Escolher vestido e ensaio fotografico',90),('Definir valsa e homenagens',60),('Enviar convites',60),('Fechar lista com o buffet',15),('Organizar mesas e recepcao',7),('Testar QR e telao',1)],
+    'birthday': [('Reservar local',60),('Definir cardapio',30),('Enviar convites',30),('Confirmar convidados',7),('Revisar preparativos',1)],
+    'wedding': [('Reservar cerimonia e recepcao',180),('Contratar fornecedores',120),('Enviar convites',90),('Confirmar convidados',30),('Revisar roteiro',7)],
+}
+
+def planning_state(c):
+    today=datetime.datetime.now(EVENT_TZ).date().isoformat()
+    expenses=rows(c,"SELECT e.*, COALESCE(d.category,'Sem categoria') AS category, COALESCE(d.planned_cents,e.cents) AS planned_cents,d.vendor_id FROM expenses e LEFT JOIN expense_details d ON d.expense_id=e.id ORDER BY e.name,e.id")
+    by_expense={}
+    for i in rows(c,'SELECT * FROM installments ORDER BY due,id'):
+        by_expense.setdefault(i['expense_id'],[]).append(i)
+    totals=dict(committed_cents=0,paid_cents=0,outstanding_cents=0,overdue_cents=0,unallocated_due_cents=0,planned_categories_cents=0)
+    categories={}
+    for e in expenses:
+        installments=by_expense.get(e['id'],[])
+        e['installments']=installments
+        paid=sum(i['cents'] for i in installments if i['paid']) if installments else (e['cents'] if e['paid'] else 0)
+        overdue=sum(i['cents'] for i in installments if not i['paid'] and i['due']<today)
+        e['paid_cents']=paid;e['outstanding_cents']=e['cents']-paid;e['overdue_cents']=overdue
+        totals['committed_cents']+=e['cents'];totals['paid_cents']+=paid;totals['outstanding_cents']+=e['outstanding_cents'];totals['overdue_cents']+=overdue;totals['planned_categories_cents']+=e['planned_cents']
+        if not installments:totals['unallocated_due_cents']+=e['outstanding_cents']
+        cat=categories.setdefault(e['category'],dict(category=e['category'],planned_cents=0,committed_cents=0,paid_cents=0))
+        cat['planned_cents']+=e['planned_cents'];cat['committed_cents']+=e['cents'];cat['paid_cents']+=paid
+    totals['event_budget_cents']=row(c,'SELECT budget FROM event WHERE id=1')['budget']
+    totals['available_cents']=totals['event_budget_cents']-totals['committed_cents']
+    tasks=rows(c,"SELECT t.*,d.due,COALESCE(d.owner,'') AS owner,COALESCE(d.priority,'normal') AS priority FROM tasks t LEFT JOIN task_details d ON t.id=d.task_id ORDER BY t.done,d.due IS NULL,d.due,t.id")
+    for t in tasks:t['overdue']=bool(not t['done'] and t['due'] and t['due']<today)
+    return dict(as_of=today,expenses=expenses,totals=totals,categories=sorted(categories.values(),key=lambda x:x['category'].casefold()),tasks=tasks)
+
+def planning_csv(c):
+    # Protect against formulas, including fields with leading whitespace/control characters.
+    def cell(value):
+        value=str(value)
+        return "'"+value if value.lstrip().startswith(('=','+','-','@')) or value.startswith(('\t','\r','\n')) else value
+    out=io.StringIO(newline='');writer=csv.writer(out)
+    writer.writerow(['despesa','categoria','parcela_centavos','vencimento','pago_centavos','saldo_centavos'])
+    for e in planning_state(c)['expenses']:
+        for i in e['installments'] or [dict(cents=e['cents'],paid=e['paid'],due='')]:
+            paid=i['cents'] if i['paid'] else 0
+            writer.writerow([cell(e['name']),cell(e['category']),i['cents'],i['due'],paid,i['cents']-paid])
+    return out.getvalue().encode('utf-8-sig')
+
+def admin_planning(c,path,method,d):
+    if path=='/api/expense-details' and method=='PUT':
+        e=row(c,'SELECT * FROM expenses WHERE id=?',(string(d,'id',32),))
+        category=string(d,'category',80);planned=number(d,'planned_cents',0,1000000000)
+        vendor=string(d,'vendor_id',32,True) or None
+        if vendor:row(c,'SELECT id FROM vendors WHERE id=?',(vendor,))
+        if 'installments' in d:
+            values=d['installments']
+            if not isinstance(values,list) or not 1<=len(values)<=60 or not all(isinstance(i,dict) for i in values):raise ApiError(400,'Informe 1 a 60 parcelas.')
+            entries=[(number(i,'cents',1,1000000000),planning_date(i,'due')) for i in values]
+            if sum(a for a,_ in entries)!=e['cents']:raise ApiError(400,'Soma das parcelas deve ser igual a despesa.')
+            if e['paid'] or c.execute('SELECT 1 FROM installments WHERE expense_id=?',(e['id'],)).fetchone():raise ApiError(409,'Despesa paga ou parcelamento ja registrado.')
+            c.executemany('INSERT INTO installments(id,expense_id,cents,due) VALUES(?,?,?,?)',[(new_id(),e['id'],a,b) for a,b in entries])
+        c.execute('INSERT INTO expense_details VALUES(?,?,?,?) ON CONFLICT(expense_id) DO UPDATE SET category=excluded.category,planned_cents=excluded.planned_cents,vendor_id=excluded.vendor_id',(e['id'],category,planned,vendor))
+        return 200,{'ok':True}
+    if path=='/api/expense-payment' and method=='PUT':
+        e=row(c,'SELECT * FROM expenses WHERE id=?',(string(d,'id',32),));paid=d.get('paid')
+        if type(paid) is not bool:raise ApiError(400,'Status invalido.')
+        if c.execute('SELECT 1 FROM installments WHERE expense_id=?',(e['id'],)).fetchone():raise ApiError(409,'Atualize o pagamento de cada parcela.')
+        c.execute('UPDATE expenses SET paid=? WHERE id=?',(int(paid),e['id']));return 200,{'ok':True}
+    if path=='/api/installment' and method=='PUT':
+        i=row(c,'SELECT * FROM installments WHERE id=?',(string(d,'id',32),));paid=d.get('paid')
+        if type(paid) is not bool:raise ApiError(400,'Status invalido.')
+        c.execute('UPDATE installments SET paid=? WHERE id=?',(int(paid),i['id']))
+        outstanding=c.execute('SELECT 1 FROM installments WHERE expense_id=? AND paid=0',(i['expense_id'],)).fetchone()
+        c.execute('UPDATE expenses SET paid=? WHERE id=?',(int(not outstanding),i['expense_id']))
+        return 200,{'ok':True}
+    if path=='/api/task-details' and method=='PUT':
+        t=row(c,'SELECT id FROM tasks WHERE id=?',(string(d,'id',32),));due=planning_date(d,'due',True);owner=string(d,'owner',160,True);priority=d.get('priority')
+        if priority not in ('low','normal','high'):raise ApiError(400,'Prioridade invalida.')
+        c.execute('INSERT INTO task_details VALUES(?,?,?,?) ON CONFLICT(task_id) DO UPDATE SET due=excluded.due,owner=excluded.owner,priority=excluded.priority',(t['id'],due,owner,priority));return 200,{'ok':True}
+    if path=='/api/checklist-template' and method=='POST':
+        kind=d.get('kind')
+        if not isinstance(kind,str) or kind not in CHECKLIST_TEMPLATES:raise ApiError(400,'Modelo invalido.')
+        event_date=datetime.date.fromisoformat(row(c,'SELECT date FROM event WHERE id=1')['date'])
+        existing={t['name'].strip().casefold() for t in rows(c,'SELECT name FROM tasks')};created=0
+        for name,days in CHECKLIST_TEMPLATES[kind]:
+            if name.casefold() in existing:continue
+            tid=new_id();due=datetime.date.fromordinal(max(1,event_date.toordinal()-days)).isoformat()
+            c.execute('INSERT INTO tasks VALUES(?,?,0)',(tid,name));c.execute('INSERT INTO task_details VALUES(?,?,?,?)',(tid,due,'','normal'));existing.add(name.casefold());created+=1
+        return 200,{'created':created}
+    return None
+
 def event_report(c):
-    gs=rows(c,'SELECT id,status,count,max_count,checked_at FROM guests'); ex=rows(c,'SELECT cents,paid FROM expenses')
+    gs=rows(c,'SELECT id,status,count,max_count,checked_at FROM guests'); finance=planning_state(c)['totals']
     return {'event':row(c,'SELECT title,date FROM event WHERE id=1'),'generated_at':now(),
         'guests':{'invited_max_people':sum(g['max_count'] for g in gs),'confirmed_people':sum(g['count'] for g in gs if g['status']=='confirmed'),'pending_max_people':sum(g['max_count'] for g in gs if g['status']=='pending'),'declined_max_people':sum(g['max_count'] for g in gs if g['status']=='declined'),'checked_in_people':sum(attendance(c,g)['checked_count'] for g in gs)},
-        'budget':{'planned_cents':row(c,'SELECT budget FROM event WHERE id=1')['budget'],'committed_cents':sum(x['cents'] for x in ex),'paid_cents':sum(x['cents'] for x in ex if x['paid'])},
+        'budget':{'planned_cents':finance['event_budget_cents'],'committed_cents':finance['committed_cents'],'paid_cents':finance['paid_cents']},
         'media':{x:c.execute('SELECT COUNT(*) FROM media WHERE status=?',(x,)).fetchone()[0] for x in ('approved','pending','rejected')},
         'participation':{'poll_votes':c.execute('SELECT COUNT(*) FROM votes').fetchone()[0],'approved_messages':c.execute("SELECT COUNT(*) FROM messages WHERE status='approved'").fetchone()[0],'photo_likes':c.execute("SELECT COUNT(*) FROM media_reactions JOIN media ON media.id=media_reactions.media_id WHERE media.status='approved'").fetchone()[0]}}
 
@@ -428,6 +530,7 @@ def make_server(root:Path,password:str,port=8765,demo=False):
         c.executescript(THIRD_SCHEMA)
         c.executescript(FOURTH_SCHEMA)
         c.executescript(FIFTH_SCHEMA)
+        c.executescript(SIXTH_SCHEMA)
         if demo and not c.execute('SELECT 1 FROM guests LIMIT 1').fetchone():
             for name,family,n,status,count in [('Mariana Costa','Amigas',1,'confirmed',1),('Familia Almeida','Familia',4,'confirmed',4),('Beatriz Martins','Amigas',1,'confirmed',1),('Familia Ribeiro','Familia',3,'pending',0),('Ana Clara','Amigas',1,'pending',0),('Familia Ferreira','Familia',2,'declined',0)]:
                 c.execute('INSERT INTO guests(id,name,family,token,max_count,status,count) VALUES(?,?,?,?,?,?,?)',(new_id(),name,family,secrets.token_urlsafe(24),n,status,count))
@@ -483,6 +586,7 @@ def make_server(root:Path,password:str,port=8765,demo=False):
             if not invite and not album and not self.authenticated(): raise ApiError(401,'Entre no painel para continuar.')
             with connect() as c:
                 if method!='GET': c.execute('BEGIN IMMEDIATE')
+                else: c.execute('BEGIN')
                 if album:
                     x=controls(c)
                     if not hmac.compare_digest(album.group(1),x['album_token']):raise ApiError(404,'Link de album invalido ou revogado.')
@@ -525,7 +629,11 @@ def make_server(root:Path,password:str,port=8765,demo=False):
                         status,result=guest_plus(c,g,action,method,d); c.commit();self.send(status,result);return
                     else: raise ApiError(404,'Recurso nao encontrado.')
                 elif path=='/api/state' and method=='GET':
-                    result={'event':row(c,'SELECT * FROM event WHERE id=1'),'guests':admin_guests(c),'tables':rows(c,'SELECT * FROM tables ORDER BY name'),'expenses':rows(c,'SELECT * FROM expenses ORDER BY name'),'media':rows(c,'SELECT * FROM media ORDER BY created_at DESC'),'tasks':rows(c,'SELECT * FROM tasks ORDER BY id'),'plus':plus_state(c),'rsvp':rsvp_state(c),'album':{'open':bool(controls(c)['uploads_open'])},'publication':publication_state(c),'media_reports':rows(c,'SELECT id,media_id,reason,status,created_at FROM media_reports ORDER BY created_at DESC')}
+                    result={'event':row(c,'SELECT * FROM event WHERE id=1'),'guests':admin_guests(c),'tables':rows(c,'SELECT * FROM tables ORDER BY name'),'expenses':rows(c,'SELECT * FROM expenses ORDER BY name'),'media':rows(c,'SELECT * FROM media ORDER BY created_at DESC'),'tasks':rows(c,'SELECT * FROM tasks ORDER BY id'),'plus':plus_state(c),'rsvp':rsvp_state(c),'album':{'open':bool(controls(c)['uploads_open'])},'publication':publication_state(c),'planning':planning_state(c),'media_reports':rows(c,'SELECT id,media_id,reason,status,created_at FROM media_reports ORDER BY created_at DESC')}
+                elif path=='/api/planning' and method=='GET':
+                    result=planning_state(c)
+                elif path=='/api/planning.csv' and method=='GET':
+                    self.send(200,planning_csv(c),'text/csv; charset=utf-8',{'Content-Disposition':'attachment; filename=celebra-financeiro.csv'});return
                 elif path=='/api/event-report' and method=='GET':
                     result=event_report(c)
                 elif path=='/api/memories.zip' and method=='GET':
@@ -576,7 +684,7 @@ def make_server(root:Path,password:str,port=8765,demo=False):
                             z.write(file,m['id']+('.png' if m['mime']=='image/png' else '.jpg'))
                     self.send(200,buf.getvalue(),'application/zip',{'Content-Disposition':'attachment; filename="celebra-album.zip"'});return
                 else:
-                    status,result=admin_fourth(c,path,method,d) or admin_third(c,path,method,d) or admin_plus(c,path,method,d);c.commit();self.send(status,result);return
+                    status,result=admin_planning(c,path,method,d) or admin_fourth(c,path,method,d) or admin_third(c,path,method,d) or admin_plus(c,path,method,d);c.commit();self.send(status,result);return
                 c.commit()
                 self.send(200,result)
         def run(self):

@@ -1,7 +1,7 @@
 # Celebra360 — instruções de contribuição
 
 ## Identidade
-Projeto independente, repositório pretendido `danielrtj-ux/Celebra360`. Não altere outros repositórios, sistemas, contas ou infraestrutura. Alpha 0.5: servidor local de demonstração, um evento, dados fictícios. A arquitetura comercial é uma proposta em `docs/PLANO-MASTER.md`.
+Projeto independente, repositório pretendido `danielrtj-ux/Celebra360`. Não altere outros repositórios, sistemas, contas ou infraestrutura. Alpha 0.6: servidor local de demonstração, um evento, dados fictícios. A arquitetura comercial é uma proposta em `docs/PLANO-MASTER.md`.
 
 ## Procedimento
 1. Leia o README, `docs/MATRIZ-PARIDADE.md`, `docs/BACKLOG.md`, `docs/EXECUCAO-PRODUCAO.md` e as SPECs afetadas. Escolha uma fatia vertical pequena com ID de requisito e critério de aceite. Preserve APIs, dados e os casos de regressão. Não confunda plano com código entregue.

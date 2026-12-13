@@ -43,3 +43,10 @@ Baseline 0.1/0.2 preservada, 25 testes HTTP aprovados nesta sessão. A [matriz](
 - RSVP com nomes opcionais e check-in individual: migração aditiva, grupo legado preservado, concorrência e contagem parcial testadas.
 - 39 testes HTTP aprovados; 179 requisitos: 38 API, 49 parciais e 92 planejados. Nenhum marco de produção promovido.
 - O roteiro [EXECUCAO-PRODUCAO.md](EXECUCAO-PRODUCAO.md) define a execução restante e deve orientar os próximos PRs; a matriz é a lista canônica de requisitos e não pode ser reduzida para facilitar o aceite.
+
+## Alpha 0.6 — planejamento
+
+- Gestão de despesas por categoria e fornecedor, orçamento em centavos, parcelas, vencimento, pagamentos manuais parciais, reconciliação do relatório e exportação CSV.
+- Checklist com responsáveis, prazos, prioridades e três modelos idempotentes. Pendentes: dependências entre tarefas, colaboração, alertas automáticos, comprovantes, comparação de contratos, cálculo de buffet e fluxo de caixa por mês.
+- 48 testes HTTP passaram; os 179 IDs originais foram preservados. Esta entrega avança parte do marco M7 em modo local sem desbloquear os marcos comerciais M0–M6.
+- Próxima fatia local independente proposta: planta/assentos e distribuição revisável, ou comunicação manual personalizada. Prioridade de produção continua M0 (permissão de escrita e CI), M1 (ADR de stack/hospedagem) e M2 (isolamento/auth real), conforme roteiro de produção. Não usar o servidor alpha em produção.

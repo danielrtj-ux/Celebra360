@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6-alpha — 13/12/2026
+
+- Orçamento detalhado por categoria e fornecedor, despesas à vista, parcelamento, vencimentos, pagamentos parciais e saldos conciliados.
+- Checklist com responsável, prazo, prioridade, atraso e três modelos reutilizáveis sem duplicação.
+- CSV financeiro administrativo com proteção contra fórmulas e atualização dos valores pagos do relatório.
+- Migração SQLite aditiva e 48 testes HTTP aprovados; nenhum pagamento real. Navegador bloqueado e CI remota ainda não executada.
+
 ## 0.5-alpha — 13/12/2026
 
 - RSVP opcionalmente nominal, com QR por integrante, chegada parcial, check-in manual individual, bloqueio de duplicidade concorrente e preservação de convites por grupo legados.

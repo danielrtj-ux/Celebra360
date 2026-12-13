@@ -1,6 +1,6 @@
 # Plano de engenharia — Celebra360
 
-**Estado:** alpha local 0.5 + proposta técnica. A aprovação do plano master permite iniciar o trabalho; as especificações abaixo são propostas versionáveis, não uma certificação de produção.
+**Estado:** alpha local 0.6 + proposta técnica. A aprovação do plano master permite iniciar o trabalho; as especificações abaixo são propostas versionáveis, não uma certificação de produção.
 
 ## Contrato da entrega
 

@@ -1,5 +1,5 @@
 {
-  "version": "0.5",
+  "version": "0.6",
   "basis": "levantamento anterior de 20 concorrentes e Plano Master; sem certificação externa",
   "modules": {
     "identity": "Identidade e permissões",
@@ -562,16 +562,16 @@
       "module": "planning",
       "feature": "Checklist e tarefas",
       "status": "L",
-      "evidence": "public/app.js",
-      "acceptance": "Criar e concluir tarefas; prazos, responsáveis e dependências pendentes."
+      "evidence": "test_task_deadline_owner_priority_and_legacy_completion",
+      "acceptance": "Cadastro, conclusão, responsável, prazo, prioridade e indicação de atraso testados localmente; dependências, colaboração e notificações ainda pendentes."
     },
     {
       "id": "PLANNING-003",
       "module": "planning",
       "feature": "Modelos de checklist por evento",
-      "status": "P",
-      "evidence": "-",
-      "acceptance": "Importar modelo editável sem duplicar tarefas existentes."
+      "status": "API",
+      "evidence": "test_checklist_template_can_be_applied_without_duplication",
+      "acceptance": "Modelos de 15 anos, aniversário e casamento adicionam tarefas ausentes com prazos relativos à data do evento; reaplicação não duplica tarefas nem altera as existentes."
     },
     {
       "id": "PLANNING-004",
@@ -593,17 +593,17 @@
       "id": "PLANNING-006",
       "module": "planning",
       "feature": "Categorias, orçado/contratado/realizado e parcelas",
-      "status": "L",
-      "evidence": "public/app.js",
-      "acceptance": "Despesas e pagamento básico; categorias/parcelas estruturadas pendentes."
+      "status": "API",
+      "evidence": "test_installment_schedule_reconciles_partial_payments",
+      "acceptance": "Categoria, orçamento por despesa, vínculo opcional com fornecedor e parcelas em centavos; baixa parcial conciliada. Parcelamento já registrado não é substituível nesta alpha."
     },
     {
       "id": "PLANNING-007",
       "module": "planning",
       "feature": "Vencimentos, comprovantes, adiantamentos e alertas",
-      "status": "P",
-      "evidence": "-",
-      "acceptance": "Alertar prazo e desvio; anexos privados com autorização."
+      "status": "L",
+      "evidence": "test_installment_schedule_reconciles_partial_payments",
+      "acceptance": "Vencimentos e valores atrasados calculados localmente; adiantamentos específicos, comprovantes, notificações automáticas e anexos ainda pendentes."
     },
     {
       "id": "PLANNING-008",
@@ -625,9 +625,9 @@
       "id": "PLANNING-010",
       "module": "planning",
       "feature": "Resumo financeiro, exportação e fluxo previsto",
-      "status": "P",
-      "evidence": "-",
-      "acceptance": "Relatório concilia despesas e pagamentos."
+      "status": "L",
+      "evidence": "test_financial_export_is_private_and_safe_for_spreadsheets",
+      "acceptance": "Relatório financeiro e CSV privado conciliam parcelas, pagamentos e saldo; exportação inclui proteção contra fórmulas. Fluxo de caixa temporal completo ainda pendente."
     },
     {
       "id": "PLANNING-011",

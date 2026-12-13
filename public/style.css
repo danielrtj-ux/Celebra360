@@ -8,3 +8,16 @@
 .album-code:empty{display:none}.qr-share{display:grid;grid-template-columns:150px minmax(0,1fr);gap:20px;align-items:start;margin-top:20px;padding:16px;border:1px solid var(--line,#e7e0e2);border-radius:14px}.qr-share img{width:150px;height:150px;object-fit:contain;background:white;max-width:100%;border-radius:8px}.qr-share input{width:100%;min-width:0}.event-extras{display:grid;gap:16px}.count-days{display:inline-block;font-size:2rem;font-weight:650}.panel .form+ .form{margin-top:16px;padding-top:16px;border-top:1px solid var(--line,#e7e0e2)}.data-wrap{max-width:100%;overflow:auto}.data-wrap td,.data-wrap th{overflow-wrap:anywhere}.public-frame .action-row{flex-wrap:wrap}@media(max-width:600px){.qr-share{grid-template-columns:1fr}.qr-share img{width:160px;height:160px}.public-frame .action-row{gap:10px}.event-extras .primary-link{white-space:normal}}
 .version-list{margin-top:18px}.version-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 0;border-bottom:1px solid var(--line,#e0d6d6)}.version-row:last-child{border-bottom:0}.gallery-report{margin-top:8px}.preserve-lines{white-space:pre-wrap;overflow-wrap:anywhere}
 .member-checkins{width:min(100%,440px)}.member-checkins .line-item{gap:10px;flex-wrap:wrap}.ticket .interaction-item{overflow-wrap:anywhere}
+
+/* Local financial and checklist controls */
+.planning-detail{border-top:1px solid #ded8d3;margin-top:10px;min-width:0}
+.planning-detail summary{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 2px;cursor:pointer;overflow-wrap:anywhere}
+.planning-detail summary span{min-width:0}
+.planning-detail summary span:last-child{text-align:right}
+.planning-detail summary small{display:block;margin-top:4px;font-size:.8rem}
+.planning-detail summary:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.planning-body{padding:6px 0 14px;min-width:0}
+.planning-body textarea{min-height:80px;resize:vertical}
+.planning-task{padding:6px 0 12px;border-bottom:1px solid #ded8d3}
+.planning-task:last-child{border-bottom:0}
+@media(max-width:650px){.planning-detail summary{align-items:flex-start;gap:8px}.planning-detail summary small{line-height:1.35}.planning-body .line-item{flex-wrap:wrap}}

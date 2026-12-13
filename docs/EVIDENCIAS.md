@@ -1,4 +1,4 @@
-# Evidências — alpha 0.5
+# Evidências — alpha 0.6
 
 ## Execução observada (13/12/2026)
 
@@ -18,3 +18,12 @@ A alpha é local, um evento, dados fictícios. O GitHub indicado não recebeu pu
 - Evidência inclui snapshot separado, restauração sem alterar orçamento, revogação de convite e códigos, curtidas idempotentes, denúncia privada, exportação sanitizada, relatório agregado, validação de nomes, congelamento do RSVP após chegada, check-in parcial e concorrência.
 - `node --check public/app.js`, compilação Python e `scripts/check_parity.py` verificados; 179 IDs rastreados (38 API, 49 parciais, 92 planejados).
 - O roteiro restante está em `EXECUCAO-PRODUCAO.md`. O teste browser foi ampliado; nova execução `CHROMIUM_PATH=/usr/bin/chromium python tests/browser_check.py` falhou no primeiro `page.goto` com `net::ERR_BLOCKED_BY_ADMINISTRATOR`. As novas asserções E2E não foram executadas. Não houve revisão independente nem gate comercial, CI remota, push ou deploy.
+
+## Incremento 0.6 — 13/12/2026
+
+- Baseline isolada: commit `e984452bc16e46be78817c68e8915b560523ac2d` do bundle 0.5, sem sobrescrever o checkout anterior. Todos os 39 testes da baseline passaram antes da implementação.
+- Sete testes novos falharam por ausência das rotas. Após implementação, passaram. Teste adicional de pagamento à vista falhou (404) e passou depois; teste de fornecedor/categoria confirmou validação e relatório. Suíte final: **48 testes HTTP, zero falhas ou erros**, servidor local e SQLite temporário.
+- Verificados: reconciliação de valores em centavos, pagamento parcial e reversão manual, rejeição de soma/data inválida, bloqueio de sobrescrita de parcelamento, atualização simultânea idempotente, preservação do pagamento legado, validação de fornecedor, prazo/prioridade de tarefa, reaplicação de modelo sem duplicar e CSV privado com neutralização de fórmula.
+- `node --check public/app.js`, `python -m py_compile server.py tests/*.py`, `python scripts/check_parity.py` e `git diff --check`: aprovados. Matriz: 179 IDs (40 API, 50 parciais, 89 planejados).
+- E2E ampliado com parcelamento, baixa, download CSV e checklist; `CHROMIUM_PATH=/usr/bin/chromium python tests/browser_check.py` retornou `ERR_BLOCKED_BY_ADMINISTRATOR` na primeira navegação. Nenhuma asserção E2E concluída. Não houve tentativa de contorno da política.
+- Revisão local pelo próprio implementador (sem revisor independente). GitHub confirmado vazio, permissão de escrita ausente; sem push, CI remota, deploy, contratação ou custo externo. Gate comercial BLOCKED.

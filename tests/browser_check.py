@@ -38,6 +38,19 @@ with tempfile.TemporaryDirectory() as temp:
             guest.get_by_label('Quantas pessoas').fill('2');guest.locator('#rsvp-members').fill('Maria E2E\nJoao E2E');guest.get_by_label('Escolha de refeição').fill('Vegetariano');guest.get_by_role('button',name='Enviar confirmação').click();guest.get_by_role('heading',name='Ingressos individuais').wait_for();assert guest.get_by_alt_text('QR Code de entrada').count()==2
             page.get_by_role('button',name='Recepção',exact=True).click();member=page.locator('.member-checkins .line-item').filter(has_text='Maria E2E');member.get_by_role('button',name='Registrar',exact=True).click();member.get_by_text('Presente',exact=True).wait_for();other=page.locator('.member-checkins .line-item').filter(has_text='Joao E2E');assert other.get_by_role('button',name='Registrar',exact=True).count()==1
             page.get_by_role('button',name='Recordações e relatório').click();page.get_by_role('heading',name='Recordação offline').wait_for();page.get_by_role('link',name='Baixar recordação (ZIP)').wait_for()
+            # Alpha 0.6: expense details, partial payment, CSV and checklist.
+            page.get_by_role('button',name='Orçamento',exact=True).click()
+            detail=page.locator('.planning-detail').filter(has_text='Teste de despesa');detail.locator('summary').click()
+            detail.get_by_label('Categoria').fill('E2E');detail.get_by_label('Orçado (R$)').fill('60.00')
+            detail.get_by_label('Parcelamento opcional').fill('2027-01-10; 20.00\n2027-02-10; 30.25')
+            detail.get_by_role('button',name='Salvar detalhes').click();page.get_by_text('Detalhes salvos.').wait_for()
+            detail.locator('summary').click();detail.get_by_role('button',name='Marcar como pago').first.click();page.get_by_text('Pagamento atualizado.').wait_for()
+            detail.locator('summary').click();assert detail.get_by_role('button',name='Desmarcar pagamento').count()==1
+            with page.expect_download() as download:page.get_by_role('link',name='Exportar financeiro').click()
+            assert download.value.suggested_filename=='celebra-financeiro.csv'
+            page.get_by_role('button',name='Checklist',exact=True).click();page.get_by_role('button',name='Aplicar modelo').click();page.get_by_text('tarefa(s) adicionada(s).',exact=False).wait_for()
+            page.get_by_text('Testar QR e telao',exact=True).wait_for()
+            page.get_by_role('button',name='Aplicar modelo').click();page.get_by_text('0 tarefa(s) adicionada(s).',exact=True).wait_for()
             assert not errors,errors
             print('PASS browser: login, responsividade, convidado, RSVP, upload, moderação, galeria, telão, check-in, mesas e orçamento; nenhum pageerror.')
             b.close()

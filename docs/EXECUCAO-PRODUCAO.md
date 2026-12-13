@@ -1,6 +1,6 @@
 # Roteiro de conclusão — do alpha ao SaaS comercial
 
-**Estado de partida: Alpha 0.5.** Protótipo local de um evento. Esta é a sequência executável proposta para as funcionalidades não concluídas, não uma afirmação de que estejam implementadas. O escopo canônico completo é `PARIDADE.json` (179 IDs) com critérios e status por item, `PLANO-MASTER.md` e as 17 SPECs. Cada PR seleciona IDs e testa as invariantes. Nenhum ID pode ser retirado sem decisão registrada. Requisitos que já têm teste local devem ganhar teste equivalente na stack final antes de substituir a alpha.
+**Estado de partida: Alpha 0.6.** Protótipo local de um evento. Esta é a sequência executável proposta para as funcionalidades não concluídas, não uma afirmação de que estejam implementadas. O escopo canônico completo é `PARIDADE.json` (179 IDs) com critérios e status por item, `PLANO-MASTER.md` e as 17 SPECs. Cada PR seleciona IDs e testa as invariantes. Nenhum ID pode ser retirado sem decisão registrada. Requisitos que já têm teste local devem ganhar teste equivalente na stack final antes de substituir a alpha.
 
 ## 1. Contrato de execução e decisões
 
@@ -34,7 +34,7 @@
 
 ## 3. Próximos PRs (ordem de fundação)
 
-1. `chore/repository-ci` — importar a versão Alpha 0.5 e provar CI remoto. Não avançar para deployment do app se a CI ou permissão não estiver aprovada.
+1. `chore/repository-ci` — importar a versão Alpha 0.6 e provar CI remoto. Não avançar para deployment do app se a CI ou permissão não estiver aprovada.
 2. `docs/adr-production-stack` — comparar provedores e runtime comercial; prova mínima reproduzível e estimativa de custo (sem contratar); decisão de arquitetura. Especificar configuração de staging e contrato de migração.
 3. `feat/identity-tenancy` — criar vertical slice de auth + tenant + evento, com migrations e testes de isolamento em banco de teste. Primeiro teste demonstra acesso indevido negado; nenhum dado real.
 4. `feat/event-publication-contract` — portar snapshots, versão, token revogável e site privado, depois RSVP nominal e tickets; paridade com os testes atuais. Usar flags para separar funcionalidades incompletas.

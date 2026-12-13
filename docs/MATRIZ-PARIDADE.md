@@ -2,7 +2,7 @@
 
 Escopo consolidado do levantamento anterior de 20 plataformas e do Plano Master. Não é uma auditoria atual de recursos/planos dos concorrentes. Nenhuma paridade integral ou superioridade está certificada.
 
-**179 requisitos rastreados**: 38 com teste de API relacionado, 49 parciais/locais e 92 planejados. Um teste pode sustentar mais de um requisito; não confundir itens com número de testes.
+**179 requisitos rastreados**: 40 com teste de API relacionado, 50 parciais/locais e 89 planejados. Um teste pode sustentar mais de um requisito; não confundir itens com número de testes.
 
 API testada significa comportamento delimitado no servidor de demonstração, não funcionalidade comercial integral. Parcial/local significa trecho de código existente ou fluxo de interface ainda não homologado. Planejado significa não entregue. Toda a alpha está bloqueada para uso real e publicação.
 
@@ -104,15 +104,15 @@ Referências: [benchmark](REFERENCIAS-COMPETITIVAS.md), [Plano Master](PLANO-MAS
 | ID | Requisito | Estado | Evidência / aceite |
 |---|---|---|---|
 | PLANNING-001 | Painel central de organização | Parcial/local | `public/app.js` — Painel do evento local; colaboração e operação multiusuário pendentes. |
-| PLANNING-002 | Checklist e tarefas | Parcial/local | `public/app.js` — Criar e concluir tarefas; prazos, responsáveis e dependências pendentes. |
-| PLANNING-003 | Modelos de checklist por evento | Planejado | Importar modelo editável sem duplicar tarefas existentes. |
+| PLANNING-002 | Checklist e tarefas | Parcial/local | `test_task_deadline_owner_priority_and_legacy_completion` — Cadastro, conclusão, responsável, prazo, prioridade e indicação de atraso testados localmente; dependências, colaboração e notificações ainda pendentes. |
+| PLANNING-003 | Modelos de checklist por evento | API testada (alpha) | `test_checklist_template_can_be_applied_without_duplication` — Modelos de 15 anos, aniversário e casamento adicionam tarefas ausentes com prazos relativos à data do evento; reaplicação não duplica tarefas nem altera as existentes. |
 | PLANNING-004 | Orçamento total, despesas e saldo | API testada (alpha) | `test_budget_uses_integer_cents` — Valores em centavos inteiros sem erro de arredondamento. |
 | PLANNING-005 | Fornecedores, categoria, contato e observações | API testada (alpha) | `test_vendors_private_and_persistent` — Persistir fornecedor sem exposição ao convidado. |
-| PLANNING-006 | Categorias, orçado/contratado/realizado e parcelas | Parcial/local | `public/app.js` — Despesas e pagamento básico; categorias/parcelas estruturadas pendentes. |
-| PLANNING-007 | Vencimentos, comprovantes, adiantamentos e alertas | Planejado | Alertar prazo e desvio; anexos privados com autorização. |
+| PLANNING-006 | Categorias, orçado/contratado/realizado e parcelas | API testada (alpha) | `test_installment_schedule_reconciles_partial_payments` — Categoria, orçamento por despesa, vínculo opcional com fornecedor e parcelas em centavos; baixa parcial conciliada. Parcelamento já registrado não é substituível nesta alpha. |
+| PLANNING-007 | Vencimentos, comprovantes, adiantamentos e alertas | Parcial/local | `test_installment_schedule_reconciles_partial_payments` — Vencimentos e valores atrasados calculados localmente; adiantamentos específicos, comprovantes, notificações automáticas e anexos ainda pendentes. |
 | PLANNING-008 | Comparar propostas, contratos e documentos | Planejado | Versionar e aprovar documentos protegidos. |
 | PLANNING-009 | Custo por convidado, mesa, categoria e simulação buffet | Planejado | Cálculo reproduzível por faixas e regras contratuais. |
-| PLANNING-010 | Resumo financeiro, exportação e fluxo previsto | Planejado | Relatório concilia despesas e pagamentos. |
+| PLANNING-010 | Resumo financeiro, exportação e fluxo previsto | Parcial/local | `test_financial_export_is_private_and_safe_for_spreadsheets` — Relatório financeiro e CSV privado conciliam parcelas, pagamentos e saldo; exportação inclui proteção contra fórmulas. Fluxo de caixa temporal completo ainda pendente. |
 | PLANNING-011 | Colaboração cerimonialista e responsáveis | Planejado | Papéis limitados por evento e histórico de alterações. |
 
 ## Mesas e salão (`seating`)

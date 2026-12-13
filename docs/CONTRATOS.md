@@ -76,6 +76,20 @@ Todas as rotas administrativas exigem sessão. Rotas de convidado e álbum usam 
 
 `/api/state` inclui `publication`, `media_reports` e lista nominal/checked_count em convidados (sem códigos individuais). A versão publicada é a fonte do site, design e calendário do convidado. RSVP, mídia, orçamento e interações permanecem dados operacionais atuais. O RSVP antigo continua válido sem nomes em convites legados; não se pode omitir os nomes em nova confirmação de grupo já nominal.
 
+## Alpha 0.6 — planejamento financeiro e tarefas
+
+| Rota autenticada | Dados | Regra |
+|---|---|---|
+| GET /api/planning | — | Despesas, parcelas, categorias, tarefas e totais, com data de referência local |
+| PUT /api/expense-details | id, category, planned_cents, vendor_id opcional, installments opcional | Valores em centavos; fornecedor existente; soma das parcelas igual à despesa; até 60 parcelas; proíbe substituir plano já cadastrado ou parcelar despesa quitada |
+| PUT /api/installment | id, paid booleano | Atualiza parcela e quitação da despesa em uma transação; repetição do mesmo estado não duplica valor |
+| PUT /api/expense-payment | id, paid booleano | Atualiza despesa sem parcelas; rejeita bypass de parcelamento |
+| PUT /api/task-details | id, due, owner, priority | Prazo ISO ou vazio; prioridade low/normal/high |
+| POST /api/checklist-template | kind | quinceanera, birthday, wedding; cria tarefas ausentes sem sobrescrever as existentes |
+| GET /api/planning.csv | — | CSV administrativo, uma linha por parcela ou despesa avulsa, em centavos; conteúdo textual protegido contra fórmulas |
+
+`/api/state` acrescenta `planning`; `/api/event-report` calcula total pago a partir das parcelas quando existem, preservando o comportamento antigo para despesas à vista. Despesa sem detalhe assume inicialmente orçado igual a contratado. Atrasado significa parcela/tarefa não concluída com data anterior ao dia local; despesas sem vencimento são totalizadas separadamente. Nenhuma rota efetua pagamento, envia alerta externo ou comprova transação bancária. Todas usam a sessão local do organizador, nunca o link de convidado.
+
 ## Invariantes e contratos futuros
 
 - Tenant e evento resolvidos de sessão/credencial de recurso, nunca do corpo fornecido sem autorização. Todas as tabelas de domínio vinculadas ao tenant/evento; FKs compostas para evitar referências cruzadas. RLS deny-by-default e testes com dois tenants.

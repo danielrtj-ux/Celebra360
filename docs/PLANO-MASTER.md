@@ -1,6 +1,6 @@
 # Celebra360 — Plano Master de Produto e Engenharia
 
-Versão de planejamento 0.5 · 13/12/2026 · foco inicial: festas de 15 anos no Brasil.
+Versão de planejamento 0.6 · 13/12/2026 · foco inicial: festas de 15 anos no Brasil.
 
 ## 1. Objetivo e posicionamento
 
@@ -47,7 +47,7 @@ Fronteiras: eventos/identidade → convites e convidados → planejamento/check-
 
 | Fase | Resultado verificável |
 |---|---|
-| Alpha 0.1–0.5 | Validação local de domínio, convites, gestão, check-in, interações e mídia; preservação da baseline e CI proposta |
+| Alpha 0.1–0.6 | Validação local de domínio, convites, gestão, check-in, interações e mídia; preservação da baseline e CI proposta |
 | 1 — Fundação comercial | Auth, tenants, RLS, migrations, staging, testes cross-tenant, ADRs e secrets |
 | 2 — Núcleo vendável | Editor e site, RSVP por pessoa, publicação e quotas, checkout sandbox, cobrança reconciliada |
 | 3 — Organização e recepção | Finanças, fornecedor, mesas/planta, entrada individual, dispositivos, fila offline e comunicação autorizada |
@@ -70,4 +70,4 @@ Comparar fluxos com tarefas reproduzíveis (tempo, erros, passos, acessibilidade
 
 ## 8. Estado desta entrega
 
-Alpha local 0.5: 39 testes HTTP aprovados; teste integrado de browser bloqueado no ambiente. Não há paridade total, conta multiempresa, infraestrutura pública, checkout, IA conectada, domínio nem deploy. A matriz marca o que existe, o que é parcial e o que falta. Repositório remoto ainda não recebeu push; usar procedimento Git após autorização de escrita. Preços, stack de produção, nome/marca, provedor, SLA e prazo ainda precisam de validação.
+Alpha local 0.6: 48 testes HTTP aprovados; teste integrado de browser bloqueado no ambiente. Não há paridade total, conta multiempresa, infraestrutura pública, checkout, IA conectada, domínio nem deploy. A matriz marca o que existe, o que é parcial e o que falta. Repositório remoto ainda não recebeu push; usar procedimento Git após autorização de escrita. Preços, stack de produção, nome/marca, provedor, SLA e prazo ainda precisam de validação.
