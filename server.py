@@ -1,5 +1,5 @@
 """Celebra360 local alpha. Bind only to loopback; do not deploy publicly."""
-import argparse, base64, binascii, datetime, hmac, json, os, re, secrets, sqlite3, sys, uuid
+import argparse, base64, binascii, datetime, hmac, io, json, os, re, secrets, sqlite3, sys, uuid, zipfile
 from contextlib import contextmanager
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -21,6 +21,27 @@ CREATE TABLE IF NOT EXISTS media(id TEXT PRIMARY KEY,guest_id TEXT REFERENCES gu
 CREATE TABLE IF NOT EXISTS tasks(id TEXT PRIMARY KEY,name TEXT NOT NULL,done INTEGER NOT NULL DEFAULT 0);
 INSERT OR IGNORE INTO tasks VALUES('t1','Definir identidade visual',0),('t2','Fechar lista com o buffet',0),('t3','Organizar mesas e recepcao',0);
 '''
+# Additive migrations: old guest, table, media and expense records are preserved.
+PLUS_SCHEMA="""
+CREATE TABLE IF NOT EXISTS tickets(guest_id TEXT PRIMARY KEY REFERENCES guests(id), code TEXT UNIQUE NOT NULL);
+INSERT OR IGNORE INTO tickets SELECT id, lower(hex(randomblob(24))) FROM guests;
+CREATE TRIGGER IF NOT EXISTS guest_ticket AFTER INSERT ON guests BEGIN
+ INSERT INTO tickets VALUES(new.id, lower(hex(randomblob(24))));
+END;
+CREATE TABLE IF NOT EXISTS design(id INTEGER PRIMARY KEY CHECK(id=1),monogram TEXT NOT NULL,subtitle TEXT NOT NULL,dress TEXT NOT NULL,schedule TEXT NOT NULL,parking TEXT NOT NULL,story TEXT NOT NULL,layout TEXT NOT NULL,accent TEXT NOT NULL);
+INSERT OR IGNORE INTO design VALUES(1,'15','Uma noite especial','','','','','classic','default');
+CREATE TABLE IF NOT EXISTS demo_plan(id INTEGER PRIMARY KEY CHECK(id=1),plan TEXT NOT NULL);
+INSERT OR IGNORE INTO demo_plan VALUES(1,'free');
+CREATE TABLE IF NOT EXISTS polls(id TEXT PRIMARY KEY,question TEXT NOT NULL,options TEXT NOT NULL,closed INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS votes(poll_id TEXT REFERENCES polls(id),guest_id TEXT REFERENCES guests(id),option INTEGER NOT NULL,PRIMARY KEY(poll_id,guest_id));
+CREATE TABLE IF NOT EXISTS songs(id TEXT PRIMARY KEY,guest_id TEXT NOT NULL REFERENCES guests(id),title TEXT NOT NULL,artist TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS messages(id TEXT PRIMARY KEY,guest_id TEXT NOT NULL REFERENCES guests(id),text TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS gifts(id TEXT PRIMARY KEY,name TEXT NOT NULL,reserved_by TEXT REFERENCES guests(id));
+CREATE TABLE IF NOT EXISTS missions(id TEXT PRIMARY KEY,title TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS mission_media(mission_id TEXT REFERENCES missions(id),media_id TEXT UNIQUE REFERENCES media(id),PRIMARY KEY(mission_id,media_id));
+CREATE TABLE IF NOT EXISTS vendors(id TEXT PRIMARY KEY,name TEXT NOT NULL,category TEXT NOT NULL,contact TEXT NOT NULL,notes TEXT NOT NULL);
+"""
+PLANS={'free':(1,3,False),'essencial':(3,10,False),'completo':(20,50,True),'luxo':(50,100,True)}
 class ApiError(Exception):
     def __init__(self,status,message): self.status=status; self.message=message
 
@@ -57,6 +78,103 @@ def read_image(value):
     if not valid or len(data)>MAX_IMAGE: raise ApiError(400,'Arquivo invalido ou acima de 5 MB.')
     return mime,data
 
+def plan_for(c): return row(c,'SELECT plan FROM demo_plan WHERE id=1')['plan']
+def design_for(c): return row(c,'SELECT monogram,subtitle,dress,schedule,parking,story,layout,accent FROM design WHERE id=1')
+def polls_for(c,guest_id=None):
+    result=rows(c,'SELECT * FROM polls ORDER BY rowid')
+    for p in result:
+        p['options']=json.loads(p['options']); p['counts']=[0]*len(p['options'])
+        for v in rows(c,'SELECT option,COUNT(*) AS n FROM votes WHERE poll_id=? GROUP BY option',(p['id'],)): p['counts'][v['option']]=v['n']
+        if guest_id:
+            v=c.execute('SELECT option FROM votes WHERE poll_id=? AND guest_id=?',(p['id'],guest_id)).fetchone()
+            p['my_vote']=v[0] if v else None
+    return result
+def plus_state(c):
+    return {'design':design_for(c),'plan':plan_for(c),'polls':polls_for(c),'songs':rows(c,'SELECT songs.*,guests.name AS guest FROM songs JOIN guests ON guests.id=songs.guest_id ORDER BY songs.created_at'),'messages':rows(c,'SELECT messages.*,guests.name AS guest FROM messages JOIN guests ON guests.id=messages.guest_id ORDER BY messages.created_at DESC'),'gifts':rows(c,'SELECT gifts.*,guests.name AS guest FROM gifts LEFT JOIN guests ON guests.id=gifts.reserved_by ORDER BY gifts.rowid'),'missions':rows(c,"SELECT missions.*,(SELECT COUNT(DISTINCT media.guest_id) FROM mission_media JOIN media ON media.id=mission_media.media_id WHERE mission_media.mission_id=missions.id AND media.status='approved') AS completions FROM missions ORDER BY missions.rowid"),'vendors':rows(c,'SELECT * FROM vendors ORDER BY rowid')}
+def public_experience(c,g):
+    ms=rows(c,'SELECT * FROM missions ORDER BY rowid')
+    for m in ms:
+        statuses=[r[0] for r in c.execute('SELECT media.status FROM mission_media JOIN media ON media.id=mission_media.media_id WHERE mission_media.mission_id=? AND media.guest_id=?',(m['id'],g['id']))]
+        m['status']='completed' if 'approved' in statuses else 'pending' if 'pending' in statuses else 'open'
+    gifts=rows(c,'SELECT id,name,reserved_by FROM gifts ORDER BY rowid')
+    for gift in gifts:
+        owner=gift.pop('reserved_by'); gift['reserved']=bool(owner); gift['mine']=owner==g['id']
+    return {'design':design_for(c),'dj_enabled':PLANS[plan_for(c)][2],'polls':polls_for(c,g['id']),'missions':ms,'gifts':gifts,'messages':rows(c,"SELECT text FROM messages WHERE status='approved' ORDER BY created_at DESC LIMIT 100"),'table':row(c,'SELECT name FROM tables WHERE id=?',(g['table_id'],))['name'] if g['table_id'] else None}
+def do_checkin(c,g):
+    if g['checked_at']: raise ApiError(409,'Entrada ja registrada.')
+    if g['status']!='confirmed': raise ApiError(409,'Confirme a presenca antes do check-in.')
+    c.execute('UPDATE guests SET checked_at=? WHERE id=?',(now(),g['id']))
+    return {'ok':True,'name':g['name'],'count':g['count']}
+def ticket_for(c,g):
+    if g['status']!='confirmed': raise ApiError(409,'Confirme a presenca para liberar o ingresso.')
+    code='C360:'+row(c,'SELECT code FROM tickets WHERE guest_id=?',(g['id'],))['code']
+    try: import qrcode
+    except ImportError: raise ApiError(503,'Instale requirements.txt para gerar o QR Code.')
+    buf=io.BytesIO(); qrcode.make(code).save(buf,format='PNG')
+    return {'code':code,'qr':'data:image/png;base64,'+base64.b64encode(buf.getvalue()).decode(),'count':g['count']}
+
+def guest_plus(c,g,action,method,d):
+    if action=='experience' and method=='GET': return 200,public_experience(c,g)
+    if action=='ticket' and method=='GET': return 200,ticket_for(c,g)
+    if method!='POST' or action not in ('vote','song','message','reserve'): raise ApiError(404,'Recurso nao encontrado.')
+    if g['status']!='confirmed': raise ApiError(403,'Confirme a presenca para participar.')
+    if action=='vote':
+        p=row(c,'SELECT * FROM polls WHERE id=?',(string(d,'id',32),)); option=number(d,'option',0,len(json.loads(p['options']))-1)
+        if p['closed'] or c.execute('SELECT 1 FROM votes WHERE poll_id=? AND guest_id=?',(p['id'],g['id'])).fetchone(): raise ApiError(409,'Enquete encerrada ou voto ja registrado.')
+        c.execute('INSERT INTO votes VALUES(?,?,?)',(p['id'],g['id'],option)); return 200,{'ok':True}
+    if action=='song':
+        if not PLANS[plan_for(c)][2]: raise ApiError(403,'DJ disponivel no plano Completo ou Luxo (demonstracao).')
+        if c.execute('SELECT COUNT(*) FROM songs WHERE guest_id=?',(g['id'],)).fetchone()[0]>=10: raise ApiError(409,'Limite local de pedidos atingido.')
+        id=new_id(); c.execute('INSERT INTO songs VALUES(?,?,?,?,?,?)',(id,g['id'],string(d,'title'),string(d,'artist',160,True),'pending',now()));return 201,{'id':id}
+    if action=='message':
+        if c.execute('SELECT COUNT(*) FROM messages WHERE guest_id=?',(g['id'],)).fetchone()[0]>=10: raise ApiError(409,'Limite local de mensagens atingido.')
+        id=new_id(); c.execute('INSERT INTO messages VALUES(?,?,?,?,?)',(id,g['id'],string(d,'text',500),'pending',now()));return 201,{'id':id}
+    gift=row(c,'SELECT * FROM gifts WHERE id=?',(string(d,'id',32),)); reserve=d.get('reserve')
+    if type(reserve) is not bool: raise ApiError(400,'Reserva invalida.')
+    if reserve:
+        if gift['reserved_by'] not in (None,g['id']): raise ApiError(409,'Presente ja reservado.')
+        c.execute('UPDATE gifts SET reserved_by=? WHERE id=?',(g['id'],gift['id']))
+    else:
+        if gift['reserved_by']!=g['id']: raise ApiError(403,'Esta reserva nao pertence ao seu convite.')
+        c.execute('UPDATE gifts SET reserved_by=NULL WHERE id=?',(gift['id'],))
+    return 200,{'ok':True}
+
+def admin_plus(c,path,method,d):
+    if path=='/api/design' and method=='PUT':
+        limits={'monogram':12,'subtitle':120,'dress':200,'schedule':1000,'parking':300,'story':2000}; values=[string(d,k,v,True) for k,v in limits.items()]; layout=d.get('layout'); accent=d.get('accent')
+        if layout not in ('classic','editorial','minimal') or accent not in ('default','plum','gold','sage'): raise ApiError(400,'Estilo invalido.')
+        c.execute('UPDATE design SET monogram=?,subtitle=?,dress=?,schedule=?,parking=?,story=?,layout=?,accent=? WHERE id=1',(*values,layout,accent));return 200,{'ok':True}
+    if method!='POST': raise ApiError(404,'Recurso nao encontrado.')
+    if path=='/api/qr-checkin':
+        code=string(d,'code',80)
+        if not re.fullmatch('C360:[a-f0-9]{48}',code): raise ApiError(404,'Ingresso invalido.')
+        g=row(c,'SELECT guests.* FROM guests JOIN tickets ON tickets.guest_id=guests.id WHERE tickets.code=?',(code[5:],));return 200,do_checkin(c,g)
+    if path=='/api/demo-plan':
+        plan=d.get('plan')
+        if not isinstance(plan,str) or plan not in PLANS: raise ApiError(400,'Plano invalido.')
+        c.execute('UPDATE demo_plan SET plan=? WHERE id=1',(plan,));return 200,{'ok':True,'demo':True}
+    if path=='/api/polls':
+        if c.execute('SELECT COUNT(*) FROM polls WHERE closed=0').fetchone()[0]>=PLANS[plan_for(c)][0]: raise ApiError(409,'Limite de enquetes abertas do plano de demonstracao.')
+        opts=d.get('options')
+        if not isinstance(opts,list) or not 2<=len(opts)<=6: raise ApiError(400,'Informe 2 a 6 opcoes.')
+        opts=[string({'option':o},'option',100) for o in opts]
+        if len(set(o.casefold() for o in opts))!=len(opts): raise ApiError(400,'Opcoes duplicadas.')
+        id=new_id();c.execute('INSERT INTO polls VALUES(?,?,?,0)',(id,string(d,'question',200),json.dumps(opts,ensure_ascii=False)));return 201,{'id':id}
+    if path=='/api/poll-close':
+        p=row(c,'SELECT id FROM polls WHERE id=?',(string(d,'id',32),));c.execute('UPDATE polls SET closed=1 WHERE id=?',(p['id'],));return 200,{'ok':True}
+    if path in ('/api/song-status','/api/message-status'):
+        table='songs' if path=='/api/song-status' else 'messages';status=d.get('status');id=string(d,'id',32)
+        if status not in ('pending','approved','rejected'): raise ApiError(400,'Status invalido.')
+        row(c,f'SELECT id FROM {table} WHERE id=?',(id,));c.execute(f'UPDATE {table} SET status=? WHERE id=?',(status,id));return 200,{'ok':True}
+    if path=='/api/gifts':
+        id=new_id();c.execute('INSERT INTO gifts VALUES(?,?,NULL)',(id,string(d,'name')));return 201,{'id':id}
+    if path=='/api/missions':
+        if c.execute('SELECT COUNT(*) FROM missions').fetchone()[0]>=PLANS[plan_for(c)][1]: raise ApiError(409,'Limite de missoes do plano de demonstracao.')
+        id=new_id();c.execute('INSERT INTO missions VALUES(?,?)',(id,string(d,'title')));return 201,{'id':id}
+    if path=='/api/vendors':
+        id=new_id();c.execute('INSERT INTO vendors VALUES(?,?,?,?,?)',(id,string(d,'name'),string(d,'category',80),string(d,'contact',200,True),string(d,'notes',1000,True)));return 201,{'id':id}
+    raise ApiError(404,'Recurso nao encontrado.')
+
 def make_server(root:Path,password:str,port=8765,demo=False):
     root.mkdir(parents=True,exist_ok=True); (root/'media').mkdir(exist_ok=True)
     db=root/'event.sqlite3'
@@ -68,6 +186,7 @@ def make_server(root:Path,password:str,port=8765,demo=False):
         finally: c.close()
     with connect() as c:
         c.executescript(SCHEMA)
+        c.executescript(PLUS_SCHEMA)
         if demo and not c.execute('SELECT 1 FROM guests LIMIT 1').fetchone():
             for name,family,n,status,count in [('Mariana Costa','Amigas',1,'confirmed',1),('Familia Almeida','Familia',4,'confirmed',4),('Beatriz Martins','Amigas',1,'confirmed',1),('Familia Ribeiro','Familia',3,'pending',0),('Ana Clara','Amigas',1,'pending',0),('Familia Ferreira','Familia',2,'declined',0)]:
                 c.execute('INSERT INTO guests(id,name,family,token,max_count,status,count) VALUES(?,?,?,?,?,?,?)',(new_id(),name,family,secrets.token_urlsafe(24),n,status,count))
@@ -116,7 +235,7 @@ def make_server(root:Path,password:str,port=8765,demo=False):
                 self.send(200,{'ok':True},extra={'Set-Cookie':f'celebra_session={session}; HttpOnly; SameSite=Strict; Path=/'}); return
             if path=='/api/logout' and method=='POST':
                 self.send(200,{'ok':True},extra={'Set-Cookie':'celebra_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'}); return
-            invite=re.fullmatch(r'/api/invite/([A-Za-z0-9_-]{20,64})(?:/(media|gallery)(?:/([a-f0-9]{32}))?)?',path)
+            invite=re.fullmatch(r'/api/invite/([A-Za-z0-9_-]{20,64})(?:/(media|gallery|experience|ticket|vote|song|message|reserve)(?:/([a-f0-9]{32}))?)?',path)
             if not invite and path.startswith('/api/invite/'): raise ApiError(404,'Convite nao encontrado.')
             if not invite and not self.authenticated(): raise ApiError(401,'Entre no painel para continuar.')
             with connect() as c:
@@ -131,19 +250,28 @@ def make_server(root:Path,password:str,port=8765,demo=False):
                         if g['table_id'] and count>capacity(c,g['table_id'],g['id']): raise ApiError(409,'Mesa sem lugares suficientes.')
                         c.execute('UPDATE guests SET status=?,count=? WHERE id=?',(status,count,g['id'])); result={'ok':True}
                     elif action=='media' and method=='POST' and not mid:
+                        mission_id=d.get('mission_id')
+                        if mission_id is not None:
+                            mission_id=string(d,'mission_id',32)
+                            row(c,'SELECT id FROM missions WHERE id=?',(mission_id,))
+                            if g['status']!='confirmed': raise ApiError(403,'Confirme a presenca para participar.')
+                            if c.execute("SELECT 1 FROM mission_media JOIN media ON media.id=mission_media.media_id WHERE mission_id=? AND guest_id=? AND status IN ('pending','approved')",(mission_id,g['id'])).fetchone(): raise ApiError(409,'Missao ja enviada.')
                         mime,blob=read_image(d.get('data'))
                         if c.execute('SELECT COALESCE(SUM(size),0) FROM media').fetchone()[0]+len(blob)>MAX_STORAGE: raise ApiError(409,'Limite de armazenamento da demonstracao atingido.')
                         mid=new_id(); (root/'media'/mid).write_bytes(blob)
                         c.execute('INSERT INTO media VALUES(?,?,?,?,?,?)',(mid,g['id'],mime,len(blob),'pending',now())); result={'id':mid,'status':'pending'}
+                        if mission_id: c.execute('INSERT INTO mission_media VALUES(?,?)',(mission_id,mid))
                         c.commit(); self.send(201,result); return
                     elif action=='gallery' and method=='GET' and not mid:
                         result=rows(c,"SELECT id,mime,created_at FROM media WHERE status='approved' ORDER BY created_at DESC")
                         for m in result: m['url']=f'/api/invite/{token}/media/{m["id"]}'
                     elif action=='media' and method=='GET' and mid:
                         self.file(row(c,"SELECT * FROM media WHERE id=? AND status='approved'",(mid,))); return
+                    elif not mid and action in ('experience','ticket','vote','song','message','reserve'):
+                        status,result=guest_plus(c,g,action,method,d); c.commit();self.send(status,result);return
                     else: raise ApiError(404,'Recurso nao encontrado.')
                 elif path=='/api/state' and method=='GET':
-                    result={'event':row(c,'SELECT * FROM event WHERE id=1'),'guests':rows(c,'SELECT * FROM guests ORDER BY name'),'tables':rows(c,'SELECT * FROM tables ORDER BY name'),'expenses':rows(c,'SELECT * FROM expenses ORDER BY name'),'media':rows(c,'SELECT * FROM media ORDER BY created_at DESC'),'tasks':rows(c,'SELECT * FROM tasks ORDER BY id')}
+                    result={'event':row(c,'SELECT * FROM event WHERE id=1'),'guests':rows(c,'SELECT * FROM guests ORDER BY name'),'tables':rows(c,'SELECT * FROM tables ORDER BY name'),'expenses':rows(c,'SELECT * FROM expenses ORDER BY name'),'media':rows(c,'SELECT * FROM media ORDER BY created_at DESC'),'tasks':rows(c,'SELECT * FROM tasks ORDER BY id'),'plus':plus_state(c)}
                 elif path=='/api/event' and method=='PUT':
                     title=string(d,'title'); date=string(d,'date',10); time=string(d,'time',5); venue=string(d,'venue',200); message=string(d,'message',1000,True); budget=number(d,'budget',0,1000000000); theme=d.get('theme')
                     try: datetime.date.fromisoformat(date); datetime.time.fromisoformat(time)
@@ -154,9 +282,7 @@ def make_server(root:Path,password:str,port=8765,demo=False):
                     gid=new_id(); token=secrets.token_urlsafe(24); c.execute('INSERT INTO guests(id,name,family,token,max_count) VALUES(?,?,?,?,?)',(gid,string(d,'name'),string(d,'group',80,True),token,number(d,'limit',1,50))); result=row(c,'SELECT * FROM guests WHERE id=?',(gid,)); c.commit(); self.send(201,result); return
                 elif path=='/api/checkin' and method=='POST':
                     g=row(c,'SELECT * FROM guests WHERE id=?',(string(d,'id',32),))
-                    if g['checked_at']: raise ApiError(409,'Entrada ja registrada.')
-                    if g['status']!='confirmed': raise ApiError(409,'Confirme a presenca antes do check-in.')
-                    c.execute('UPDATE guests SET checked_at=? WHERE id=?',(now(),g['id'])); result={'ok':True}
+                    result=do_checkin(c,g)
                 elif path=='/api/tables' and method=='POST':
                     tid=new_id(); c.execute('INSERT INTO tables VALUES(?,?,?)',(tid,string(d,'name'),number(d,'capacity',1,100))); result=row(c,'SELECT * FROM tables WHERE id=?',(tid,)); c.commit(); self.send(201,result); return
                 elif path=='/api/seat' and method=='POST':
@@ -178,7 +304,16 @@ def make_server(root:Path,password:str,port=8765,demo=False):
                     if status not in ('approved','rejected','pending'): raise ApiError(400,'Status invalido.')
                     c.execute('UPDATE media SET status=? WHERE id=?',(status,m['id'])); result={'ok':True}
                 elif re.fullmatch(r'/media/[a-f0-9]{32}',path) and method=='GET': self.file(row(c,'SELECT * FROM media WHERE id=?',(path.split('/')[-1],))); return
-                else: raise ApiError(404,'Recurso nao encontrado.')
+                elif path=='/api/album.zip' and method=='GET':
+                    buf=io.BytesIO()
+                    with zipfile.ZipFile(buf,'w',compression=zipfile.ZIP_STORED) as z:
+                        for m in rows(c,"SELECT * FROM media WHERE status='approved' ORDER BY created_at,id"):
+                            file=root/'media'/m['id']
+                            if not file.is_file(): raise ApiError(409,'Arquivo ausente; revise o album.')
+                            z.write(file,m['id']+('.png' if m['mime']=='image/png' else '.jpg'))
+                    self.send(200,buf.getvalue(),'application/zip',{'Content-Disposition':'attachment; filename="celebra-album.zip"'});return
+                else:
+                    status,result=admin_plus(c,path,method,d);c.commit();self.send(status,result);return
                 c.commit()
                 self.send(200,result)
         def run(self):
