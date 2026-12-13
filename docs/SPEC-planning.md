@@ -1,12 +1,12 @@
 # SPEC-planning — Orçamento e planejamento
 
-Versão 0.1 · proposta de especificação · 13/12/2026
+Versão 0.3 · proposta de especificação · 13/12/2026
 
 ## Objetivo
 Acompanhar custos, tarefas e fornecedores com precisão.
 
 ## Estado observado da alpha
-Orçamento em centavos, despesas e checklist.
+Orçamento em centavos, despesas, checklist e cadastro privado de fornecedores.
 
 ## Escopo final (backlog)
 Fornecedores, propostas, contratos, parcelas, pagamentos e comprovantes; categorias; comparativo orçado/contratado/pago; cronograma, responsáveis, dependências; alertas; simulador de buffet por faixa etária e mínimos; exportação.

@@ -1,6 +1,6 @@
-# Proposta comercial v0.1
+# Proposta comercial v0.3
 
-Preços, franquias e retenção são hipóteses do plano master, não ofertas vigentes. O backend alpha não implementa entitlements nem cobrança. Antes de lançamento, medir custos de mídia, operações, transcodificação, comunicação, suporte, impostos, pagamento, antifraude, reembolsos e aquisição.
+Preços, franquias e retenção são hipóteses do plano master, não ofertas vigentes. O backend alpha implementa apenas simulação local de direitos (enquetes, missões e DJ), não entitlements comerciais nem cobrança. Antes de lançamento, medir custos de mídia, operações, transcodificação, comunicação, suporte, impostos, pagamento, antifraude, reembolsos e aquisição.
 
 | Plano | Preço proposto | Armazenamento | Retenção após evento | Diferencial |
 |---|---:|---:|---:|---|

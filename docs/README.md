@@ -1,6 +1,6 @@
 # Plano de engenharia — Celebra360
 
-**Estado:** alpha local 0.1 + proposta técnica. A aprovação do plano master permite iniciar o trabalho; as especificações abaixo são propostas versionáveis, não uma certificação de produção.
+**Estado:** alpha local 0.3 + proposta técnica. A aprovação do plano master permite iniciar o trabalho; as especificações abaixo são propostas versionáveis, não uma certificação de produção.
 
 ## Contrato da entrega
 
@@ -17,18 +17,18 @@
 |---|---|---|---|
 | identity | Usuário, organização, autorização | — | Sessão local de um administrador |
 | events | Evento, site, configuração | identity | Um evento editável |
-| invitations | Editor, identidade, publicação | events | 3 temas e prévia |
-| guests | Lista, famílias e RSVP | events | Cadastro, token, confirmação, exportação |
-| billing | Planos, direitos, pagamentos e quotas | identity, events | Catálogo ilustrativo |
+| invitations | Editor, identidade, publicação | events | 3 temas, layouts e editor de seções |
+| guests | Lista, famílias e RSVP | events | Cadastro, lote, token, confirmação, perguntas, prazo e exportação |
+| billing | Planos, direitos, pagamentos e quotas | identity, events | Catálogo e direitos simulados |
 | communication | Mensagens, lembretes e entregas | guests, billing | Copiar link local |
-| planning | Orçamento, fornecedores, contratos e tarefas | events | Despesas e checklist |
+| planning | Orçamento, fornecedores, contratos e tarefas | events | Despesas, fornecedores e checklist |
 | seating | Lugares e planta do salão | guests | Mesa e capacidade |
-| checkin | Entradas e recepção | guests, seating | Registro manual por convite |
-| media | Captura, upload, álbuns e moderação | guests, billing | Fotos locais moderadas |
-| live | Exibição aprovada e controle remoto | media | Slideshow local |
-| entertainment | Missões, jogos, quizzes, DJ | live, guests | Planejado |
-| gifts | Presentes, recados e homenagens | events, guests | Planejado |
-| memories | Arquivo, exportações, retrospectivas | media, gifts | Download individual |
+| checkin | Entradas e recepção | guests, seating | QR e registro manual por convite |
+| media | Captura, upload, álbuns e moderação | guests, billing | Fotos locais moderadas, QR de envio e derivados |
+| live | Exibição aprovada e controle remoto | media | Slideshow local e mensagens |
+| entertainment | Missões, jogos, quizzes, DJ | live, guests | Enquetes, missões e pedidos de música |
+| gifts | Presentes, recados e homenagens | events, guests | Reservas e mural moderado |
+| memories | Arquivo, exportações, retrospectivas | media, gifts | Download individual e ZIP |
 | ai | Assistência controlada | invitations, planning, media, entertainment | Planejado |
 | professionals | Multiempresa, equipe, CRM, API | identity, billing, checkin, planning | Planejado |
 | administration | Suporte, moderação, operações, telemetria | identity, billing, media | Planejado |
@@ -47,7 +47,7 @@ Os IDs detalham as 16 áreas do plano inicial: identidade e billing são fundaç
 
 ## Escopo técnico
 
-A alpha deliberadamente usa Python padrão, SQLite, HTML, CSS e JavaScript para rodar sem dependências ou custos. Não é a stack final do plano. Produção: React/TypeScript/Next.js ou alternativa validada, PostgreSQL, storage privado S3 compatível, filas, worker de mídia, API modular e CI/CD. Nenhum provedor ou versão foi contratado/validado nesta entrega.
+A alpha deliberadamente usa Python, SQLite, HTML, CSS, JavaScript, Pillow e qrcode para rodar localmente sem contratar serviços. Não é a stack final do plano. Produção: React/TypeScript/Next.js ou alternativa validada, PostgreSQL, storage privado S3 compatível, filas, worker de mídia, API modular e CI/CD. Nenhum provedor ou versão foi contratado/validado nesta entrega.
 
 ## Aprovação e regras
 
@@ -64,3 +64,7 @@ Nunca: segredo no código, acesso cruzado entre tenants, dados de menores públi
 - `DESIGN.md`: direção visual.
 - `SEGURANCA.md`: bloqueios de produção e controles.
 - `EVIDENCIAS.md`: resultados observados nesta entrega.
+
+- `PLANO-MASTER.md`: visão consolidada do produto e arquitetura.
+- `PARIDADE.json` / `MATRIZ-PARIDADE.md`: requisitos rastreados e evidência delimitada.
+- `DEPLOY-GIT.md`: CI, importação Git e gates de publicação.

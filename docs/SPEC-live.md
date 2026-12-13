@@ -1,12 +1,12 @@
 # SPEC-live — Telão e operação ao vivo
 
-Versão 0.1 · proposta de especificação · 13/12/2026
+Versão 0.3 · proposta de especificação · 13/12/2026
 
 ## Objetivo
 Exibir somente mídia autorizada, com controle rápido.
 
 ## Estado observado da alpha
-Slideshow em aba autenticada com polling a cada 4 s.
+Slideshow em aba autenticada com polling a cada 4 s e mensagens aprovadas no código; teste integrado bloqueado. Não há telão independente nem realtime.
 
 ## Escopo final (backlog)
 Mosaico, transições, slideshow, QR permanente, recados, cronograma, contagem, ensaio, controle remoto limitado, pausa, tela de segurança, fallback offline de conteúdo aprovado.

@@ -1,40 +1,45 @@
-# Celebra360 — alpha 0.1
+# Celebra360 — Alpha 0.3
 
-Primeira fatia executável do plano master para um SaaS de eventos, inicialmente festas de 15 anos. Projeto independente, sem serviços pagos, sem bibliotecas obrigatórias e sem publicação externa. **Somente demonstração local com dados fictícios.**
+Plataforma brasileira de eventos: convite digital, RSVP, organização, recepção e memórias, com foco inicial em debutantes. Projeto independente. **Demonstração local, de um único evento, somente com dados fictícios. Não publicar na internet.**
 
-## Como iniciar (Windows, macOS ou Linux)
+## Executar
 
-1. Extraia o ZIP. Instale Python 3.10+ se ainda não tiver.
-2. Abra o terminal dentro da pasta `celebra360`.
-3. Execute:
+Python 3.10+ (ambiente virtual recomendado), dependências em `requirements.txt`:
 
 ```bash
+python -m venv .venv
+# Ative o ambiente virtual conforme seu sistema operacional.
+python -m pip install -r requirements.txt
 python server.py --demo
 ```
 
-No Windows pode usar `py server.py --demo`. Abra `http://127.0.0.1:8765/` e use a senha temporária que o terminal exibirá. Para alterar a porta use `--port 8766`. Para sair, Ctrl+C. O banco e as fotos ficam na pasta `data/` criada em execução. A senha temporária é gerada novamente a cada reinício; use `CELEBRA_PASSWORD` localmente se necessário. Não inclua senha ou pasta `data/` em Git.
+Abra `http://127.0.0.1:8765/` e use a senha temporária mostrada no terminal. `--port 8766` altera a porta; `--data CAMINHO` altera o armazenamento local. Ctrl+C encerra. Banco e fotos ficam em `data/` por padrão; preserve-os fora do Git. `CELEBRA_PASSWORD` é opcional para testes locais; nunca inclua senhas no repositório.
 
-## Fluxo para testar
+## O que experimentar
 
-- Edite o evento e troque entre três temas do convite.
-- Adicione um convidado ou família, determine a quantidade autorizada e abra o link individual (funciona apenas no computador local).
-- Confirme a presença pelo convite; volte ao painel e clique em Atualizar.
-- Cadastre mesas, distribua os grupos e registre despesas e tarefas.
-- Registre check-in manual do grupo confirmado.
-- Pelo convite local, selecione uma foto fictícia JPEG/PNG de até 5 MB. No painel Álbum e câmera, atualize e aprove. A galeria exibe somente as fotos aprovadas. O telão mostra fotos aprovadas em ciclos de 4 segundos.
-- Consulte os planos propostos. Não há compra real.
+1. Edite evento, tema, monograma, layout e seções do convite.
+2. Cadastre famílias ou cole uma lista da planilha, defina limites, perguntas de RSVP e prazo. Abra o link individual, responda e exporte o CSV.
+3. Organize mesas, orçamento, tarefas e fornecedores. Gere ingresso QR após confirmação; faça check-in pelo código e confirme que uma segunda leitura é recusada.
+4. Em Álbum e câmera, gere um QR de envio independente. Envie JPEG/PNG pelo convite ou pela página de envio, modere, veja a galeria e o telão; pause/reabra envios, revogue o QR e baixe o ZIP de originais aprovados. A galeria usa versões sem EXIF. Limites desta alpha: 5 MB por foto e 100 MB por instalação. URLs locais não funcionam em outros aparelhos.
+5. Crie enquetes, missões fotográficas, presentes e homenagens. Troque o plano de demonstração para testar limites e pedidos de músicas. Não há checkout, compra, cobrança ou IA conectada.
 
-## Testes
+## Verificar
 
 ```bash
 python -m unittest discover -s tests -v
 node --check public/app.js
+python -m py_compile server.py tests/*.py
+python scripts/check_parity.py
 ```
 
-`node` é usado apenas para verificação de sintaxe, não para rodar a aplicação. O teste de navegador opcional `python tests/browser_check.py` exige Playwright + Chromium instalados (defina `CHROMIUM_PATH` se necessário). Esse teste foi bloqueado pela política de navegação do ambiente em que a alpha foi criada; não foi aprovado. Não use o protótipo para eventos reais.
+Node serve apenas para verificar a sintaxe. Teste integrado opcional: instale `requirements-dev.txt`, execute `python -m playwright install chromium` e `python tests/browser_check.py`. Também é possível indicar um navegador instalado com `CHROMIUM_PATH`. A navegação Playwright foi bloqueada neste ambiente (`ERR_BLOCKED_BY_ADMINISTRATOR`); não há aprovação E2E. A CI está configurada para executar as verificações em ambiente autorizado, mas ainda não executou no GitHub.
 
-## O que existe e o que falta
+## Escopo e documentação
 
-Existe backend HTTP local com SQLite, painel web, RSVP com links secretos, exportação CSV, orçamento em centavos, tarefas, mesas, check-in manual, upload/galeria moderada e telão por polling. A versão ainda não tem contas reais/multiempresa, QR de recepção, editor livre, vídeo, câmera PWA contínua, checkout, integração Drive, jogos, DJ, IA ou deploy. A tabela de planos é ilustrativa, e as quotas locais são diferentes das propostas comerciais.
+- [Plano Master](docs/PLANO-MASTER.md): visão, comercial, arquitetura, fases, critérios e limites.
+- [Matriz de paridade funcional](docs/MATRIZ-PARIDADE.md): requisitos, status real, módulos e critérios de aceite; [fonte estruturada](docs/PARIDADE.json).
+- [Mapa de engenharia e 17 SPECs](docs/README.md), [backlog](docs/BACKLOG.md), [contratos](docs/CONTRATOS.md), [planos](docs/PLANOS.md), [design](docs/DESIGN.md).
+- [Segurança](docs/SEGURANCA.md), [evidências](docs/EVIDENCIAS.md), [referências competitivas](docs/REFERENCIAS-COMPETITIVAS.md).
+- [Git, CI e publicação](docs/DEPLOY-GIT.md); [instruções de contribuição](AGENTS.md).
 
-Leia `docs/README.md` para o mapa de 17 capacidades técnicas (derivadas dos 16 módulos do master), especificações, contrato de API, backlog, plano comercial, design, segurança e evidência. A stack Python/SQLite foi escolhida apenas para a primeira prova sem custos; o plano de produção mantém TypeScript/PostgreSQL como proposta a validar. Nenhum agente remoto foi acionado para desenvolver código, nenhum repositório remoto criado e nenhuma credencial/infra foi alterada.
+A alpha usa Python, SQLite, HTML/CSS/JS e bibliotecas de imagem/QR. Produção multiempresa, billing real, vídeo, editor livre, offline, IA, integrações e deploy permanecem planejados. A stack de produção proposta não foi implantada. Nenhuma alegação de superioridade ou paridade integral: o objetivo é construir capacidades equivalentes com design e código próprios, verificar diferenças em testes e não copiar ativos ou código alheios.

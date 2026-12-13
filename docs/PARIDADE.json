@@ -1,0 +1,1457 @@
+{
+  "version": "0.3",
+  "basis": "levantamento anterior de 20 concorrentes e Plano Master; sem certificação externa",
+  "modules": {
+    "identity": "Identidade e permissões",
+    "events": "Eventos e site",
+    "invitations": "Convites e design",
+    "guests": "Convidados e RSVP",
+    "communication": "Comunicação",
+    "planning": "Planejamento e finanças",
+    "seating": "Mesas e salão",
+    "checkin": "Recepção",
+    "media": "Câmera e álbum",
+    "live": "Telão",
+    "entertainment": "Entretenimento e DJ",
+    "gifts": "Presentes e homenagens",
+    "memories": "Recordações",
+    "billing": "Planos e cobrança",
+    "ai": "Assistentes de IA",
+    "professionals": "Área profissional",
+    "administration": "Administração e operação"
+  },
+  "requirements": [
+    {
+      "id": "IDENTITY-001",
+      "module": "identity",
+      "feature": "Sessão local do organizador",
+      "status": "API",
+      "evidence": "test_admin_requires_session",
+      "acceptance": "Painel e API administrativa recusam acesso sem sessão."
+    },
+    {
+      "id": "IDENTITY-002",
+      "module": "identity",
+      "feature": "Cadastro, login individual e recuperação",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Contas distintas recuperam acesso sem revelar credenciais."
+    },
+    {
+      "id": "IDENTITY-003",
+      "module": "identity",
+      "feature": "Organizações, múltiplos eventos e isolamento",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Dois tenants não leem nem alteram dados entre si."
+    },
+    {
+      "id": "IDENTITY-004",
+      "module": "identity",
+      "feature": "Convite de membros, RBAC, MFA e sessões revogáveis",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Papéis mínimos e revogação imediata são testados."
+    },
+    {
+      "id": "IDENTITY-005",
+      "module": "identity",
+      "feature": "Autenticação de convidados sem criar conta",
+      "status": "API",
+      "evidence": "test_guest_token_rsvp_limit_and_privacy",
+      "acceptance": "Token válido retorna apenas o convite correspondente."
+    },
+    {
+      "id": "EVENTS-001",
+      "module": "events",
+      "feature": "Cadastro de evento, data, horário e local",
+      "status": "API",
+      "evidence": "test_event_persistence",
+      "acceptance": "Alterações permanecem após recarregar."
+    },
+    {
+      "id": "EVENTS-002",
+      "module": "events",
+      "feature": "Site exclusivo e responsivo",
+      "status": "L",
+      "evidence": "public/app.js",
+      "acceptance": "Convite local com link; validar publicação e mobile em E2E."
+    },
+    {
+      "id": "EVENTS-003",
+      "module": "events",
+      "feature": "Categorias: 15 anos, aniversário, casamento, bodas, formatura e corporativo",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Criar evento por categoria e aplicar modelo adequado."
+    },
+    {
+      "id": "EVENTS-004",
+      "module": "events",
+      "feature": "Fuso horário IANA por evento",
+      "status": "L",
+      "evidence": "test_calendar_download_is_private_and_escaped",
+      "acceptance": "Alpha usa UTC-04 fixo; produção deve suportar fusos e horários locais."
+    },
+    {
+      "id": "EVENTS-005",
+      "module": "events",
+      "feature": "Contagem regressiva",
+      "status": "L",
+      "evidence": "public/app.js",
+      "acceptance": "Exibir dias até a data, sem contagem negativa."
+    },
+    {
+      "id": "EVENTS-006",
+      "module": "events",
+      "feature": "Localização e mapa",
+      "status": "L",
+      "evidence": "public/app.js",
+      "acceptance": "Link de mapa codifica endereço; mapa integrado ainda não existe."
+    },
+    {
+      "id": "EVENTS-007",
+      "module": "events",
+      "feature": "Agenda de celular (ICS)",
+      "status": "API",
+      "evidence": "test_calendar_download_is_private_and_escaped",
+      "acceptance": "ICS válido com data UTC, campos escapados e nenhum token."
+    },
+    {
+      "id": "EVENTS-008",
+      "module": "events",
+      "feature": "Estacionamento e informações de acesso",
+      "status": "API",
+      "evidence": "test_editor_fields_persist_without_admin_leak",
+      "acceptance": "Seção persiste e aparece apenas no convite autorizado."
+    },
+    {
+      "id": "EVENTS-009",
+      "module": "events",
+      "feature": "Traje / dress code",
+      "status": "API",
+      "evidence": "test_editor_fields_persist_without_admin_leak",
+      "acceptance": "Configuração persiste e é disponibilizada ao convidado."
+    },
+    {
+      "id": "EVENTS-010",
+      "module": "events",
+      "feature": "Referências visuais de vestimenta",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Anexar imagens autorizadas ao dress code."
+    },
+    {
+      "id": "EVENTS-011",
+      "module": "events",
+      "feature": "Programação e cronograma público",
+      "status": "API",
+      "evidence": "test_editor_fields_persist_without_admin_leak",
+      "acceptance": "Programação textual persiste no convite."
+    },
+    {
+      "id": "EVENTS-012",
+      "module": "events",
+      "feature": "História e biografia da debutante",
+      "status": "API",
+      "evidence": "test_editor_fields_persist_without_admin_leak",
+      "acceptance": "História textual editável persiste."
+    },
+    {
+      "id": "EVENTS-013",
+      "module": "events",
+      "feature": "Linha do tempo e homenagens a familiares e padrinhos",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Seções específicas configuráveis com texto e imagens."
+    },
+    {
+      "id": "EVENTS-014",
+      "module": "events",
+      "feature": "Galeria do ensaio da debutante",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Organizador seleciona fotos autorizadas para o site."
+    },
+    {
+      "id": "EVENTS-015",
+      "module": "events",
+      "feature": "Cardápio publicado, hospedagem e transporte",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Exibir e editar seções sem revelar dados restritos."
+    },
+    {
+      "id": "EVENTS-016",
+      "module": "events",
+      "feature": "FAQ e contatos autorizados",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Organizador publica respostas e contatos selecionados."
+    },
+    {
+      "id": "EVENTS-017",
+      "module": "events",
+      "feature": "Domínio/subdomínio, slug e domínio próprio",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Resolver domínio sem cruzar eventos; TLS e DNS validados."
+    },
+    {
+      "id": "EVENTS-018",
+      "module": "events",
+      "feature": "Português, espanhol e inglês",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Conteúdo e UI localizados, sem tradução de dados privados não autorizada."
+    },
+    {
+      "id": "EVENTS-019",
+      "module": "events",
+      "feature": "Rascunho, publicação, atualização em tempo real e versões",
+      "status": "L",
+      "evidence": "public/app.js",
+      "acceptance": "Edição local atualiza dados; publicação versionada pendente."
+    },
+    {
+      "id": "EVENTS-020",
+      "module": "events",
+      "feature": "Ocultar, reorganizar seções e SEO condicional",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Seções desativadas não aparecem; evento privado não é indexado."
+    },
+    {
+      "id": "EVENTS-021",
+      "module": "events",
+      "feature": "PIN/senha, acesso granular, expiração e revogação",
+      "status": "L",
+      "evidence": "test_guest_token_rsvp_limit_and_privacy",
+      "acceptance": "Token local existe; PIN, expiração e revogação ainda faltam."
+    },
+    {
+      "id": "INVITATIONS-001",
+      "module": "invitations",
+      "feature": "Biblioteca de temas e layouts autorais",
+      "status": "L",
+      "evidence": "public/app.js",
+      "acceptance": "Três temas e três layouts; ampliar por ocasião e testar render."
+    },
+    {
+      "id": "INVITATIONS-002",
+      "module": "invitations",
+      "feature": "Editor de seções e preview",
+      "status": "L",
+      "evidence": "public/app.js",
+      "acceptance": "Prévia reflete identidade; verificar navegador desktop/mobile."
+    },
+    {
+      "id": "INVITATIONS-003",
+      "module": "invitations",
+      "feature": "Arrastar e soltar, camadas, alinhamento, encaixe, agrupamento",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Editar canvas com alternativas acessíveis e sem perdas."
+    },
+    {
+      "id": "INVITATIONS-004",
+      "module": "invitations",
+      "feature": "Fontes licenciadas, tipografia, espaçamento",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Render e exportação preservam fontes e hierarquia."
+    },
+    {
+      "id": "INVITATIONS-005",
+      "module": "invitations",
+      "feature": "Paletas, cores, texturas e elementos gráficos",
+      "status": "L",
+      "evidence": "test_editor_fields_persist_without_admin_leak",
+      "acceptance": "Cor e layout limitados; texturas e elementos livres pendentes."
+    },
+    {
+      "id": "INVITATIONS-006",
+      "module": "invitations",
+      "feature": "Monograma e brasão",
+      "status": "L",
+      "evidence": "test_editor_fields_persist_without_admin_leak",
+      "acceptance": "Monograma textual disponível; designer de brasões pendente."
+    },
+    {
+      "id": "INVITATIONS-007",
+      "module": "invitations",
+      "feature": "Fotos, vídeo, fundos e música licenciada",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Anexar arquivos permitidos; playback opcional e licenças registradas."
+    },
+    {
+      "id": "INVITATIONS-008",
+      "module": "invitations",
+      "feature": "Envelope animado, lacre e transições",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Abertura acessível e respeita movimento reduzido."
+    },
+    {
+      "id": "INVITATIONS-009",
+      "module": "invitations",
+      "feature": "Save the Date",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Gerar versão separada com dados atualizados."
+    },
+    {
+      "id": "INVITATIONS-010",
+      "module": "invitations",
+      "feature": "Arte de WhatsApp e Stories",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Exportar formatos de mídia com qualidade e safe areas."
+    },
+    {
+      "id": "INVITATIONS-011",
+      "module": "invitations",
+      "feature": "Exportar PNG/JPG/PDF para impressão",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Arquivo reproduz preview, dimensões e texto sem cortes."
+    },
+    {
+      "id": "INVITATIONS-012",
+      "module": "invitations",
+      "feature": "Nome individual e número de acompanhantes",
+      "status": "L",
+      "evidence": "test_guest_token_rsvp_limit_and_privacy",
+      "acceptance": "Convite identifica titular e limite do grupo; nomes por pessoa pendentes."
+    },
+    {
+      "id": "INVITATIONS-013",
+      "module": "invitations",
+      "feature": "Link individual e QR impresso do convite",
+      "status": "L",
+      "evidence": "public/app.js",
+      "acceptance": "Link local existe; QR impresso de convite e URL pública pendentes."
+    },
+    {
+      "id": "INVITATIONS-014",
+      "module": "invitations",
+      "feature": "Duplicar modelos, histórico, undo/redo, autosave",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Recuperar versão anterior sem perder alterações."
+    },
+    {
+      "id": "INVITATIONS-015",
+      "module": "invitations",
+      "feature": "Identidade visual sincronizada em site, ingresso, QR, telão, cartões e agradecimento",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Atualizar brand kit sem sobrescrever personalizações explícitas."
+    },
+    {
+      "id": "INVITATIONS-016",
+      "module": "invitations",
+      "feature": "Serviço de convite personalizado por designer",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Fluxo profissional de briefing, aprovação, revisão e entrega."
+    },
+    {
+      "id": "GUESTS-001",
+      "module": "guests",
+      "feature": "Cadastro nominal por família/grupo",
+      "status": "API",
+      "evidence": "test_guest_token_rsvp_limit_and_privacy",
+      "acceptance": "Convite tem titular, grupo e limite persistentes."
+    },
+    {
+      "id": "GUESTS-002",
+      "module": "guests",
+      "feature": "Importação em lote e deduplicação",
+      "status": "API",
+      "evidence": "test_bulk_import_atomic_and_idempotent",
+      "acceptance": "Até 500 linhas, validação integral e dedup nome/grupo/limite."
+    },
+    {
+      "id": "GUESTS-003",
+      "module": "guests",
+      "feature": "Importação de arquivo CSV/XLSX e contatos autorizados",
+      "status": "L",
+      "evidence": "public/app.js",
+      "acceptance": "Colagem tabulada ou ponto e vírgula; leitura de arquivos/contatos pendente."
+    },
+    {
+      "id": "GUESTS-004",
+      "module": "guests",
+      "feature": "Titulares, acompanhantes e identificação individual",
+      "status": "L",
+      "evidence": "test_guest_token_rsvp_limit_and_privacy",
+      "acceptance": "Limite por grupo; nomes de cada integrante e aprovação extra pendentes."
+    },
+    {
+      "id": "GUESTS-005",
+      "module": "guests",
+      "feature": "Confirmar, recusar, status pendente e alterar resposta",
+      "status": "API",
+      "evidence": "test_guest_token_rsvp_limit_and_privacy",
+      "acceptance": "Quantidade e status válidos, sem exceder limite."
+    },
+    {
+      "id": "GUESTS-006",
+      "module": "guests",
+      "feature": "Confirmação parcial por integrante",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Registrar cada pessoa separadamente e reconciliar total."
+    },
+    {
+      "id": "GUESTS-007",
+      "module": "guests",
+      "feature": "Adultos, crianças, adolescentes e faixa etária",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Contagens e regras de buffet configuráveis, sem coletar excessos."
+    },
+    {
+      "id": "GUESTS-008",
+      "module": "guests",
+      "feature": "Busca por telefone, PIN ou nome autorizado",
+      "status": "L",
+      "evidence": "public/app.js",
+      "acceptance": "Busca administrativa por nome/grupo; recuperação segura por telefone pendente."
+    },
+    {
+      "id": "GUESTS-009",
+      "module": "guests",
+      "feature": "Perguntas personalizadas opcionais/obrigatórias",
+      "status": "API",
+      "evidence": "test_questions_required_and_answers_private",
+      "acceptance": "Validação de obrigatórias e acesso restrito a cada resposta."
+    },
+    {
+      "id": "GUESTS-010",
+      "module": "guests",
+      "feature": "Escolha de refeição, preferências e alergias",
+      "status": "L",
+      "evidence": "test_questions_required_and_answers_private",
+      "acceptance": "Perguntas livres suportam resposta; tipos estruturados e LGPD pendentes."
+    },
+    {
+      "id": "GUESTS-011",
+      "module": "guests",
+      "feature": "Prazo de RSVP, fechamento e reabertura",
+      "status": "API",
+      "evidence": "test_rsvp_deadline_and_reopen",
+      "acceptance": "Servidor rejeita após prazo e aceita reabertura autorizada."
+    },
+    {
+      "id": "GUESTS-012",
+      "module": "guests",
+      "feature": "Painel e estatísticas em tempo real",
+      "status": "L",
+      "evidence": "public/app.js",
+      "acceptance": "Totais locais após atualização; realtime e detalhes por pessoa pendentes."
+    },
+    {
+      "id": "GUESTS-013",
+      "module": "guests",
+      "feature": "Busca, filtros por status, mesa e grupo",
+      "status": "L",
+      "evidence": "public/app.js",
+      "acceptance": "Busca simples existente; filtros combinados pendentes."
+    },
+    {
+      "id": "GUESTS-014",
+      "module": "guests",
+      "feature": "Exportação CSV para buffet e respostas",
+      "status": "L",
+      "evidence": "public/app.js",
+      "acceptance": "CSV inclui perguntas e sanitização de fórmulas; browser não validado."
+    },
+    {
+      "id": "GUESTS-015",
+      "module": "guests",
+      "feature": "Exportação Excel/PDF e lista de recepção",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Exportações batem com o total autorizado e filtros."
+    },
+    {
+      "id": "GUESTS-016",
+      "module": "guests",
+      "feature": "Histórico de respostas, versão e responsável",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Auditar alterações sem expor dados desnecessários."
+    },
+    {
+      "id": "COMMUNICATION-001",
+      "module": "communication",
+      "feature": "Copiar link individual",
+      "status": "L",
+      "evidence": "public/app.js",
+      "acceptance": "Copiar link de demonstração com indicação de uso local."
+    },
+    {
+      "id": "COMMUNICATION-002",
+      "module": "communication",
+      "feature": "Compartilhamento WhatsApp manual e mensagem pronta",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Organizador copia/abre canal oficial, sem envio automático."
+    },
+    {
+      "id": "COMMUNICATION-003",
+      "module": "communication",
+      "feature": "E-mail, SMS/MMS e WhatsApp oficial automatizado",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Provedor aprovado, opt-in, opt-out, custo e idempotência."
+    },
+    {
+      "id": "COMMUNICATION-004",
+      "module": "communication",
+      "feature": "Save the Date, convite, lembretes e agradecimentos agendados",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Agendar por segmento com revisão e registro de entrega."
+    },
+    {
+      "id": "COMMUNICATION-005",
+      "module": "communication",
+      "feature": "Cobrança de pendentes e comunicados de alteração",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Selecionar status e evitar duplicidades/recusas."
+    },
+    {
+      "id": "COMMUNICATION-006",
+      "module": "communication",
+      "feature": "Notificação de confirmações e visualizações",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Eventos e métricas respeitam privacidade e consentimento."
+    },
+    {
+      "id": "COMMUNICATION-007",
+      "module": "communication",
+      "feature": "Mensagens dinâmicas por nome, mesa e horário",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Personalização usa dados autorizados e preview antes do envio."
+    },
+    {
+      "id": "COMMUNICATION-008",
+      "module": "communication",
+      "feature": "Histórico, falhas, retentativas e frequência",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Reenvio idempotente, opt-out e limites verificados."
+    },
+    {
+      "id": "PLANNING-001",
+      "module": "planning",
+      "feature": "Painel central de organização",
+      "status": "L",
+      "evidence": "public/app.js",
+      "acceptance": "Painel do evento local; colaboração e operação multiusuário pendentes."
+    },
+    {
+      "id": "PLANNING-002",
+      "module": "planning",
+      "feature": "Checklist e tarefas",
+      "status": "L",
+      "evidence": "public/app.js",
+      "acceptance": "Criar e concluir tarefas; prazos, responsáveis e dependências pendentes."
+    },
+    {
+      "id": "PLANNING-003",
+      "module": "planning",
+      "feature": "Modelos de checklist por evento",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Importar modelo editável sem duplicar tarefas existentes."
+    },
+    {
+      "id": "PLANNING-004",
+      "module": "planning",
+      "feature": "Orçamento total, despesas e saldo",
+      "status": "API",
+      "evidence": "test_budget_uses_integer_cents",
+      "acceptance": "Valores em centavos inteiros sem erro de arredondamento."
+    },
+    {
+      "id": "PLANNING-005",
+      "module": "planning",
+      "feature": "Fornecedores, categoria, contato e observações",
+      "status": "API",
+      "evidence": "test_vendors_private_and_persistent",
+      "acceptance": "Persistir fornecedor sem exposição ao convidado."
+    },
+    {
+      "id": "PLANNING-006",
+      "module": "planning",
+      "feature": "Categorias, orçado/contratado/realizado e parcelas",
+      "status": "L",
+      "evidence": "public/app.js",
+      "acceptance": "Despesas e pagamento básico; categorias/parcelas estruturadas pendentes."
+    },
+    {
+      "id": "PLANNING-007",
+      "module": "planning",
+      "feature": "Vencimentos, comprovantes, adiantamentos e alertas",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Alertar prazo e desvio; anexos privados com autorização."
+    },
+    {
+      "id": "PLANNING-008",
+      "module": "planning",
+      "feature": "Comparar propostas, contratos e documentos",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Versionar e aprovar documentos protegidos."
+    },
+    {
+      "id": "PLANNING-009",
+      "module": "planning",
+      "feature": "Custo por convidado, mesa, categoria e simulação buffet",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Cálculo reproduzível por faixas e regras contratuais."
+    },
+    {
+      "id": "PLANNING-010",
+      "module": "planning",
+      "feature": "Resumo financeiro, exportação e fluxo previsto",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Relatório concilia despesas e pagamentos."
+    },
+    {
+      "id": "PLANNING-011",
+      "module": "planning",
+      "feature": "Colaboração cerimonialista e responsáveis",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Papéis limitados por evento e histórico de alterações."
+    },
+    {
+      "id": "SEATING-001",
+      "module": "seating",
+      "feature": "Mesas e capacidade",
+      "status": "API",
+      "evidence": "test_table_capacity",
+      "acceptance": "Reserva concorrente não excede capacidade."
+    },
+    {
+      "id": "SEATING-002",
+      "module": "seating",
+      "feature": "Distribuição de famílias e assentos",
+      "status": "L",
+      "evidence": "test_table_capacity",
+      "acceptance": "Atribuir grupo à mesa; assento individual pendente."
+    },
+    {
+      "id": "SEATING-003",
+      "module": "seating",
+      "feature": "Localizador da própria mesa",
+      "status": "L",
+      "evidence": "server.py",
+      "acceptance": "Experiência do convidado expõe sua mesa, não as demais."
+    },
+    {
+      "id": "SEATING-004",
+      "module": "seating",
+      "feature": "Planta interativa e mesas arrastar/soltar",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Layouts redondo/quadrado/retangular, áreas, lugares e zoom."
+    },
+    {
+      "id": "SEATING-005",
+      "module": "seating",
+      "feature": "Regras de proximidade, acessibilidade e sugestão automática",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Sugestão determinística, revisável e respeita capacidade/restrições."
+    },
+    {
+      "id": "SEATING-006",
+      "module": "seating",
+      "feature": "Mapa impresso, placas e cartões",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Exportar plano de salão e material com identidade visual."
+    },
+    {
+      "id": "SEATING-007",
+      "module": "seating",
+      "feature": "Indicadores de vagas, completos e não alocados",
+      "status": "L",
+      "evidence": "public/app.js",
+      "acceptance": "Capacidade exibida; visão espacial e indicadores completos pendentes."
+    },
+    {
+      "id": "CHECKIN-001",
+      "module": "checkin",
+      "feature": "Ingresso digital QR vinculado ao convite",
+      "status": "API",
+      "evidence": "test_ticket_requires_confirmation_and_scan_requires_admin",
+      "acceptance": "Emitir somente confirmado e código não revela token de convite."
+    },
+    {
+      "id": "CHECKIN-002",
+      "module": "checkin",
+      "feature": "Validação por código e check-in por grupo",
+      "status": "API",
+      "evidence": "test_ticket_requires_confirmation_and_scan_requires_admin",
+      "acceptance": "Rejeitar inválido, não autorizado ou duplicado."
+    },
+    {
+      "id": "CHECKIN-003",
+      "module": "checkin",
+      "feature": "Concorrência de check-in conectado",
+      "status": "API",
+      "evidence": "test_concurrent_ticket_scan",
+      "acceptance": "Duas leituras simultâneas: uma aceita e outra conflito."
+    },
+    {
+      "id": "CHECKIN-004",
+      "module": "checkin",
+      "feature": "Leitor pela câmera do navegador",
+      "status": "L",
+      "evidence": "public/app.js",
+      "acceptance": "Fallback manual; BarcodeDetector exige teste em aparelhos compatíveis."
+    },
+    {
+      "id": "CHECKIN-005",
+      "module": "checkin",
+      "feature": "Busca manual e lista de presença",
+      "status": "L",
+      "evidence": "public/app.js",
+      "acceptance": "Recepção lista confirmados e registra entrada; E2E pendente."
+    },
+    {
+      "id": "CHECKIN-006",
+      "module": "checkin",
+      "feature": "Entrada individual e controle de acesso por horário",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Ingresso por pessoa, janela e status, sem dupla entrada."
+    },
+    {
+      "id": "CHECKIN-007",
+      "module": "checkin",
+      "feature": "Recepcionista, exceções autorizadas e vários dispositivos",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Papéis mínimos e registro de exceção e dispositivo."
+    },
+    {
+      "id": "CHECKIN-008",
+      "module": "checkin",
+      "feature": "Fila offline e reconciliação",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Preservar registros, detectar conflito após retorno da rede."
+    },
+    {
+      "id": "CHECKIN-009",
+      "module": "checkin",
+      "feature": "Indicadores e orientação para a mesa",
+      "status": "L",
+      "evidence": "public/app.js",
+      "acceptance": "Painel local de presença; fluxo integrado de orientação pendente."
+    },
+    {
+      "id": "CHECKIN-010",
+      "module": "checkin",
+      "feature": "Envio de ingresso por WhatsApp",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Compartilhar por canal autorizado sem revelar outros convites."
+    },
+    {
+      "id": "MEDIA-001",
+      "module": "media",
+      "feature": "Álbum colaborativo por token individual",
+      "status": "API",
+      "evidence": "test_upload_moderation",
+      "acceptance": "Foto entra pendente e só fica visível após aprovação."
+    },
+    {
+      "id": "MEDIA-002",
+      "module": "media",
+      "feature": "QR Code independente para mesa e envio sem cadastro",
+      "status": "API",
+      "evidence": "test_album_qr_is_upload_only_and_rotatable",
+      "acceptance": "Token de envio não permite lista ou galeria; QR antigo revogado."
+    },
+    {
+      "id": "MEDIA-003",
+      "module": "media",
+      "feature": "Câmera nativa do aparelho / seleção no navegador",
+      "status": "L",
+      "evidence": "public/app.js",
+      "acceptance": "Input capture e seletor; não é câmera PWA integrada contínua."
+    },
+    {
+      "id": "MEDIA-004",
+      "module": "media",
+      "feature": "Upload múltiplo",
+      "status": "L",
+      "evidence": "public/app.js",
+      "acceptance": "Até 20 arquivos em sequência; falha parcial informa quantos enviados."
+    },
+    {
+      "id": "MEDIA-005",
+      "module": "media",
+      "feature": "Vídeos, HEIC, WebP e formatos adicionais",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Validar MIME, duração, tamanho, codec e processamento."
+    },
+    {
+      "id": "MEDIA-006",
+      "module": "media",
+      "feature": "Câmera integrada, frontal/traseira, flash quando suportado",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Captura contínua autorizada e fallback seguro em iOS/Android."
+    },
+    {
+      "id": "MEDIA-007",
+      "module": "media",
+      "feature": "Upload retomável, fila offline e sincronização",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Reconectar sem duplicar, corromper ou perder arquivo."
+    },
+    {
+      "id": "MEDIA-008",
+      "module": "media",
+      "feature": "Original protegido e download individual",
+      "status": "API",
+      "evidence": "test_gallery_derivative_strips_exif_preserves_original",
+      "acceptance": "Admin obtém original byte a byte, galeria recebe derivado."
+    },
+    {
+      "id": "MEDIA-009",
+      "module": "media",
+      "feature": "Derivado sem EXIF/localização e limite de pixels",
+      "status": "API",
+      "evidence": "test_gallery_derivative_strips_exif_preserves_original",
+      "acceptance": "Metadados privados não chegam à galeria e resolução derivada é limitada."
+    },
+    {
+      "id": "MEDIA-010",
+      "module": "media",
+      "feature": "Validação real JPEG/PNG",
+      "status": "API",
+      "evidence": "test_fake_jpeg_rejected",
+      "acceptance": "Arquivo falso com assinatura JPEG não é aceito."
+    },
+    {
+      "id": "MEDIA-011",
+      "module": "media",
+      "feature": "Filtros retrô, molduras e câmera descartável",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Aplicar efeitos em derivado sem modificar original."
+    },
+    {
+      "id": "MEDIA-012",
+      "module": "media",
+      "feature": "Revelação programada / câmera surpresa",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Conteúdo fica oculto até prazo definido e moderação."
+    },
+    {
+      "id": "MEDIA-013",
+      "module": "media",
+      "feature": "Álbuns temáticos, cronologia e autor do envio",
+      "status": "L",
+      "evidence": "server.py",
+      "acceptance": "Ordem e vínculo por convite; QR comum anônimo e subálbuns pendentes."
+    },
+    {
+      "id": "MEDIA-014",
+      "module": "media",
+      "feature": "Galeria atualizada e visualização ao vivo",
+      "status": "L",
+      "evidence": "public/app.js",
+      "acceptance": "Exibir aprovadas; realtime independente e paginação pendentes."
+    },
+    {
+      "id": "MEDIA-015",
+      "module": "media",
+      "feature": "Curtidas, comentários moderados e denúncias",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Interação autorizada, antiabuso, revisão e trilha."
+    },
+    {
+      "id": "MEDIA-016",
+      "module": "media",
+      "feature": "Moderação antes de publicação",
+      "status": "API",
+      "evidence": "test_upload_moderation",
+      "acceptance": "Pendente/oculta não aparece em galeria pública por token."
+    },
+    {
+      "id": "MEDIA-017",
+      "module": "media",
+      "feature": "Pausa/reabertura e revogação de QR",
+      "status": "API",
+      "evidence": "test_pause_all_uploads_preserves_approved_content",
+      "acceptance": "Pausa bloqueia ambos os caminhos sem remover aprovadas."
+    },
+    {
+      "id": "MEDIA-018",
+      "module": "media",
+      "feature": "Janela de upload com datas e expiração",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Validar servidor e aviso de encerramento."
+    },
+    {
+      "id": "MEDIA-019",
+      "module": "media",
+      "feature": "Quotas de arquivo e armazenamento",
+      "status": "L",
+      "evidence": "server.py",
+      "acceptance": "5 MB/arquivo, 100 MB total local; quotas comerciais e reserva distribuída pendentes."
+    },
+    {
+      "id": "MEDIA-020",
+      "module": "media",
+      "feature": "Quarentena, malware e processamento seguro",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Scanner e workers isolados com teste de carga/adversarial."
+    },
+    {
+      "id": "MEDIA-021",
+      "module": "media",
+      "feature": "Download ZIP dos originais aprovados",
+      "status": "API",
+      "evidence": "test_album_zip_only_approved_admin",
+      "acceptance": "ZIP inclui apenas aprovadas; rota exige sessão admin."
+    },
+    {
+      "id": "MEDIA-022",
+      "module": "media",
+      "feature": "Backup e exportação Google Drive autorizada",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "OAuth mínimo, consentimento, revogação e manifesto de backup."
+    },
+    {
+      "id": "MEDIA-023",
+      "module": "media",
+      "feature": "Retenção, expiração, descarte e portabilidade",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Prazo por plano, avisos, exclusão verificável e recuperação."
+    },
+    {
+      "id": "MEDIA-024",
+      "module": "media",
+      "feature": "QR e cartão personalizado por mesa ou ambiente",
+      "status": "L",
+      "evidence": "public/app.js",
+      "acceptance": "PNG de QR compartilhado local; QR por mesa e arte personalizada pendentes."
+    },
+    {
+      "id": "LIVE-001",
+      "module": "live",
+      "feature": "Telão slideshow de fotos aprovadas",
+      "status": "L",
+      "evidence": "public/app.js",
+      "acceptance": "Polling local; validar atualização e ausência de pendentes em E2E."
+    },
+    {
+      "id": "LIVE-002",
+      "module": "live",
+      "feature": "Mural de mensagens e homenagens aprovadas",
+      "status": "L",
+      "evidence": "public/app.js",
+      "acceptance": "Telão incorpora recados aprovados; controle operacional pendente."
+    },
+    {
+      "id": "LIVE-003",
+      "module": "live",
+      "feature": "Mosaico, transições e temas sincronizados",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Layouts responsivos sem interferir no painel."
+    },
+    {
+      "id": "LIVE-004",
+      "module": "live",
+      "feature": "QR permanente no telão",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "QR revogável de envio, atualização sem expor admin."
+    },
+    {
+      "id": "LIVE-005",
+      "module": "live",
+      "feature": "Cronograma, contagem de entrada/valsa e apresentações",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Operador controla próximo conteúdo e apresentação preparada."
+    },
+    {
+      "id": "LIVE-006",
+      "module": "live",
+      "feature": "Controle remoto autorizado e emergência",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Pausar/ocultar imediatamente; acesso de operador granular."
+    },
+    {
+      "id": "LIVE-007",
+      "module": "live",
+      "feature": "Telão independente, realtime e fallback offline",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Nenhuma sessão administrativa exposta; tela segura em desconexão."
+    },
+    {
+      "id": "ENTERTAINMENT-001",
+      "module": "entertainment",
+      "feature": "Enquetes, opções e votação única",
+      "status": "API",
+      "evidence": "test_poll_vote_unique_and_closed",
+      "acceptance": "Voto único por convite confirmado, opção válida e encerramento."
+    },
+    {
+      "id": "ENTERTAINMENT-002",
+      "module": "entertainment",
+      "feature": "Missões fotográficas",
+      "status": "API",
+      "evidence": "test_mission_requires_own_approved_photo",
+      "acceptance": "Missão conta somente mídia própria aprovada."
+    },
+    {
+      "id": "ENTERTAINMENT-003",
+      "module": "entertainment",
+      "feature": "Bingo, caça ao tesouro e desafios por mesa",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Regras, progresso, conclusão e moderação verificáveis."
+    },
+    {
+      "id": "ENTERTAINMENT-004",
+      "module": "entertainment",
+      "feature": "Quiz da debutante, adivinhações e jogos customizados",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Editor de questões, score idempotente e feedback adequado à idade."
+    },
+    {
+      "id": "ENTERTAINMENT-005",
+      "module": "entertainment",
+      "feature": "Ranking, pódio, equipes, pontos e certificados",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Competição opcional sem ranking de aparência ou exposição de menores."
+    },
+    {
+      "id": "ENTERTAINMENT-006",
+      "module": "entertainment",
+      "feature": "Concurso de legendas e votação de fotos",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Aprovação e proteção contra abuso antes de divulgar."
+    },
+    {
+      "id": "ENTERTAINMENT-007",
+      "module": "entertainment",
+      "feature": "Histórias ao vivo, chat e mural social",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Moderação, denúncias, anti-spam e controles de responsável."
+    },
+    {
+      "id": "ENTERTAINMENT-008",
+      "module": "entertainment",
+      "feature": "Pedidos ao DJ e aprovação",
+      "status": "API",
+      "evidence": "test_plan_is_demo_and_gate_server_side",
+      "acceptance": "Pedido somente confirmado e plano habilitado; aprovação privada."
+    },
+    {
+      "id": "ENTERTAINMENT-009",
+      "module": "entertainment",
+      "feature": "Fila DJ, filtros, votos musicais e prioridades",
+      "status": "L",
+      "evidence": "public/app.js",
+      "acceptance": "Lista e aprovação básicas; ordenação, votação e filtros pendentes."
+    },
+    {
+      "id": "ENTERTAINMENT-010",
+      "module": "entertainment",
+      "feature": "Playlist Spotify/links e momentos especiais",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Integração autorizada e respeito às licenças de reprodução."
+    },
+    {
+      "id": "ENTERTAINMENT-011",
+      "module": "entertainment",
+      "feature": "Integração Instagram por hashtag",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Somente via API/consentimento permitido; não prometer recurso descontinuado."
+    },
+    {
+      "id": "ENTERTAINMENT-012",
+      "module": "entertainment",
+      "feature": "Sugestões de desafios por IA",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Conteúdo adequado à idade, revisão humana e orçamento."
+    },
+    {
+      "id": "GIFTS-001",
+      "module": "gifts",
+      "feature": "Lista de presentes e reserva sem duplicidade",
+      "status": "API",
+      "evidence": "test_message_moderation_and_gift_reservation",
+      "acceptance": "Reserva exclusiva; cancelamento apenas pelo titular autorizado."
+    },
+    {
+      "id": "GIFTS-002",
+      "module": "gifts",
+      "feature": "Categorias, prioridades e links de lojas",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Organizador edita itens e URLs seguras."
+    },
+    {
+      "id": "GIFTS-003",
+      "module": "gifts",
+      "feature": "Pix direto, QR, presentes simbólicos e cartão",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Provedor aprovado, sem custódia; confirmação real e conciliação."
+    },
+    {
+      "id": "GIFTS-004",
+      "module": "gifts",
+      "feature": "Presentes internacionais",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Moeda, provedor e regras aplicáveis aprovados antes de venda."
+    },
+    {
+      "id": "GIFTS-005",
+      "module": "gifts",
+      "feature": "Mural/livro de visitas e mensagens de texto",
+      "status": "API",
+      "evidence": "test_message_moderation_and_gift_reservation",
+      "acceptance": "Mensagem só aparece após aprovação."
+    },
+    {
+      "id": "GIFTS-006",
+      "module": "gifts",
+      "feature": "Mensagens de voz, vídeo e foto de homenagem",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Upload privado, limite, moderação e exclusão."
+    },
+    {
+      "id": "GIFTS-007",
+      "module": "gifts",
+      "feature": "Cápsula do tempo e homenagens programadas",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Conteúdo oculto até liberação autorizada."
+    },
+    {
+      "id": "GIFTS-008",
+      "module": "gifts",
+      "feature": "Agradecimentos personalizados e livro para impressão",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Gerar e revisar materiais, exportar em formato legível."
+    },
+    {
+      "id": "MEMORIES-001",
+      "module": "memories",
+      "feature": "Exportação de originais do álbum",
+      "status": "API",
+      "evidence": "test_album_zip_only_approved_admin",
+      "acceptance": "ZIP protegido e íntegro com arquivos aprovados."
+    },
+    {
+      "id": "MEMORIES-002",
+      "module": "memories",
+      "feature": "Retrospectiva automática e curadoria",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Selecionar, ordenar, gerar vídeo com mídia licenciada e revisão."
+    },
+    {
+      "id": "MEMORIES-003",
+      "module": "memories",
+      "feature": "Stories pós-evento e melhores momentos",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Exportar composições sem dados privados extras."
+    },
+    {
+      "id": "MEMORIES-004",
+      "module": "memories",
+      "feature": "Fotolivro e livro de mensagens",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Diagramação, prévia e PDF com aprovação."
+    },
+    {
+      "id": "MEMORIES-005",
+      "module": "memories",
+      "feature": "Recordação offline do site",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Exportar versão estática sem tokens, segredos ou dados alheios."
+    },
+    {
+      "id": "MEMORIES-006",
+      "module": "memories",
+      "feature": "Relatório final, arquivo e renovação de retenção",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Relatórios reconciliam presença, custos, uso; política transparente."
+    },
+    {
+      "id": "BILLING-001",
+      "module": "billing",
+      "feature": "Catálogo Free, Essencial, Completo, Luxo e Professional/Enterprise",
+      "status": "L",
+      "evidence": "public/app.js",
+      "acceptance": "Planos de hipótese visíveis; nenhum checkout/assinatura real."
+    },
+    {
+      "id": "BILLING-002",
+      "module": "billing",
+      "feature": "Direitos por plano no servidor",
+      "status": "API",
+      "evidence": "test_plan_is_demo_and_gate_server_side",
+      "acceptance": "Simulação local bloqueia DJ no Free; entitlements comerciais pendentes."
+    },
+    {
+      "id": "BILLING-003",
+      "module": "billing",
+      "feature": "Checkout Pix/cartão, evento avulso e assinatura",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Pagamento sandbox, verificação de webhook e sem cobrança duplicada."
+    },
+    {
+      "id": "BILLING-004",
+      "module": "billing",
+      "feature": "Upgrade, downgrade, cancelamento, cupom, reembolso e estorno",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Mudança reconciliada e downgrade sem exclusão silenciosa."
+    },
+    {
+      "id": "BILLING-005",
+      "module": "billing",
+      "feature": "Quotas por plano, alertas de consumo e retenção",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Reserva concorrente, ledger e previsão de custo; proteger Free básico."
+    },
+    {
+      "id": "BILLING-006",
+      "module": "billing",
+      "feature": "Créditos de WhatsApp, IA, armazenamento e extensões",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Créditos com custo explícito e sem gasto automático."
+    },
+    {
+      "id": "BILLING-007",
+      "module": "billing",
+      "feature": "Conciliação, impostos, invoices e margem por evento",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Relatório de receita e custo por evento, com estornos."
+    },
+    {
+      "id": "AI-001",
+      "module": "ai",
+      "feature": "Geração de texto e convite, paleta e identidade",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Sugestões revisadas; fontes e imagens licenciadas."
+    },
+    {
+      "id": "AI-002",
+      "module": "ai",
+      "feature": "Assistente de site por conversa e cerimonial",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Rascunho de seções e cronograma com aprovação."
+    },
+    {
+      "id": "AI-003",
+      "module": "ai",
+      "feature": "Planejamento de orçamento e mesas",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Cálculo determinístico, sugestão revisável sem alterar dados sozinho."
+    },
+    {
+      "id": "AI-004",
+      "module": "ai",
+      "feature": "Curadoria, duplicados, qualidade técnica e retrospectiva",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Não biométrica; opt-in, avaliação, custo e revisão."
+    },
+    {
+      "id": "AI-005",
+      "module": "ai",
+      "feature": "Quizzes, missões, agradecimentos e atendimento",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Respostas autorizadas e adequadas à idade, com limites."
+    },
+    {
+      "id": "AI-006",
+      "module": "ai",
+      "feature": "Roteamento, integrações e proteção contra injeção",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Fallback, quota, auditoria; sem treinamento com dados privados."
+    },
+    {
+      "id": "PROFESSIONALS-001",
+      "module": "professionals",
+      "feature": "Multiempresa e gestão multieventos",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Separação por organização/evento e teste cross-tenant."
+    },
+    {
+      "id": "PROFESSIONALS-002",
+      "module": "professionals",
+      "feature": "Equipe, delegação temporária e portal cliente",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Permissões por função, expiração e aprovação de artes."
+    },
+    {
+      "id": "PROFESSIONALS-003",
+      "module": "professionals",
+      "feature": "White label e domínios próprios",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Marca e domínio isolados sem vazamento de dados."
+    },
+    {
+      "id": "PROFESSIONALS-004",
+      "module": "professionals",
+      "feature": "CRM, propostas, modelos reutilizáveis e créditos",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Operação por cliente com trilha e contratos autorizados."
+    },
+    {
+      "id": "PROFESSIONALS-005",
+      "module": "professionals",
+      "feature": "API e webhooks de RSVP, check-in e pagamento",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Escopos, assinatura, idempotência, rate limit e revogação."
+    },
+    {
+      "id": "PROFESSIONALS-006",
+      "module": "professionals",
+      "feature": "Relatórios e indicadores profissionais",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Receita, custo e uso com definição de período e denominador."
+    },
+    {
+      "id": "ADMINISTRATION-001",
+      "module": "administration",
+      "feature": "Painel de usuário, suporte e suspensão",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Acesso excepcional auditado; sem acesso irrestrito a fotos."
+    },
+    {
+      "id": "ADMINISTRATION-002",
+      "module": "administration",
+      "feature": "Gestão de planos, cupons, cobrança e financeiro",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Configuração versionada e autorizada; sem alteração silenciosa."
+    },
+    {
+      "id": "ADMINISTRATION-003",
+      "module": "administration",
+      "feature": "Gestão de armazenamento, moderação e denúncias",
+      "status": "L",
+      "evidence": "server.py",
+      "acceptance": "Moderação local; operação multiempresa, denúncia e auditoria pendentes."
+    },
+    {
+      "id": "ADMINISTRATION-004",
+      "module": "administration",
+      "feature": "Licenças, modelos, base de conhecimento e suporte",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Registrar licença e versões, chamados e privilégios mínimos."
+    },
+    {
+      "id": "ADMINISTRATION-005",
+      "module": "administration",
+      "feature": "Analytics, feature flags, observabilidade e incidentes",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Métricas sem PII e rollback comprovado."
+    },
+    {
+      "id": "ADMINISTRATION-006",
+      "module": "administration",
+      "feature": "Backup/restore, LGPD, proteção de menores e exclusão",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Restauração ensaiada, fluxo de titulares e avaliação jurídica."
+    },
+    {
+      "id": "ADMINISTRATION-007",
+      "module": "administration",
+      "feature": "App administrativo Android/iOS/PWA",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Experiência autorizada e acessível com testes de dispositivos."
+    },
+    {
+      "id": "ADMINISTRATION-008",
+      "module": "administration",
+      "feature": "CI/CD, segurança, revisão e testes de carga",
+      "status": "L",
+      "evidence": ".github/workflows/ci.yml",
+      "acceptance": "CI configurada; execução remota, carga, E2E e produção pendentes."
+    },
+    {
+      "id": "ADMINISTRATION-009",
+      "module": "administration",
+      "feature": "Remoção de marca da plataforma e suporte premium",
+      "status": "P",
+      "evidence": "-",
+      "acceptance": "Entitlement comercial validado com UI e exportações."
+    }
+  ]
+}

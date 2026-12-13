@@ -1,12 +1,12 @@
 # SPEC-gifts — Presentes e homenagens
 
-Versão 0.1 · proposta de especificação · 13/12/2026
+Versão 0.3 · proposta de especificação · 13/12/2026
 
 ## Objetivo
 Organizar contribuições e mensagens sem custodiar dinheiro inicialmente.
 
 ## Estado observado da alpha
-Não implementado.
+Lista e reserva exclusiva/cancelamento pelo titular, mural textual com aprovação. Sem Pix, checkout ou contribuição financeira.
 
 ## Escopo final (backlog)
 Produtos/links, reserva e cancelamento, Pix direto adulto, presentes simbólicos, cartão via provedor regularizado, mensagens texto/foto/voz/vídeo, aprovação, cápsula do tempo, homenagens e agradecimento.

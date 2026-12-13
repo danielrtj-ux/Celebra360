@@ -1,0 +1,29 @@
+# Repositório, CI e deploy seguro
+
+## Destino
+`https://github.com/danielrtj-ux/Celebra360` — repositório identificado como vazio e sem permissão de escrita na conexão disponível nesta sessão. Nenhum push foi efetuado. O bundle Git fornecido contém o histórico local; o ZIP contém a árvore de código e documentação. Não guardar o bundle ou ZIP dentro do repositório.
+
+Para importar o bundle em máquina autorizada, **somente se o repositório remoto ainda estiver vazio**:
+
+```bash
+git clone Celebra360_alpha_0.3.bundle Celebra360
+cd Celebra360
+git remote set-url origin https://github.com/danielrtj-ux/Celebra360.git
+git remote -v
+git ls-remote origin
+git push -u origin main
+```
+
+Se `git ls-remote origin` mostrar refs existentes, pare e compare a história antes de criar uma branch de importação e PR; não force push. Use autenticação normal do GitHub, sem colar tokens em chat ou arquivos. Se o usuário liberar acesso de escrita ao conector GitHub, o agente pode avaliar a publicação autorizada após conferir novamente a origem. Não use GitHub Pages para publicar este backend Python: hospeda conteúdo estático, não executa o servidor.
+
+## CI proposta nesta entrega
+`.github/workflows/ci.yml`: testes de API com banco temporário, sintaxe, matriz e browser. Permissão de leitura e sem secrets; nenhum deploy automático. A versão local da suíte foi executada; o workflow remoto ainda não. Revisar versões/SHA de actions e dependências no momento de habilitar a CI, depois proteger main e exigir checks/revisão. Preservar commits e usar PRs pequenas.
+
+## Rota de produção (a implementar)
+- Escolher provedor com uso comercial permitido e estimativa de custo. Não pressupor que um tier gratuito comporta vídeo/armazenamento/egress ou autoriza uso comercial.
+- Validar TypeScript/Next.js (ou alternativa aprovada), PostgreSQL multiempresa com RLS, storage privado S3 compatível, fila e worker para mídia, auth, TLS, limites, backup e telemetria. Não reaproveitar o servidor HTTP de demonstração como produção.
+- Criar staging isolado de dados reais; migrations versionadas, seeds fictícios, CI, E2E Android/iOS/desktop, testes de concorrência/isolamento/carga, revisão AppSec e revisão jurídica de menores e pagamentos.
+- Somente após gates aprovados, configurar ambiente de deploy com secrets do provedor, aprovações manuais, release imutável identificada por commit, smoke test, rollback testado, observabilidade e orçamento/alerta. Nunca armazenar segredo no Git.
+- Em incidente: pausar publicação, isolar dados, revogar acessos, restaurar com verificação, comunicar responsáveis conforme obrigações e registrar evidência.
+
+**Estado: sem deploy e sem custo contratado.**

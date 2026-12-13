@@ -1,12 +1,12 @@
 # SPEC-guests — Convidados e RSVP
 
-Versão 0.1 · proposta de especificação · 13/12/2026
+Versão 0.3 · proposta de especificação · 13/12/2026
 
 ## Objetivo
 Concentrar lista, famílias, respostas e quantidades para o buffet.
 
 ## Estado observado da alpha
-Cadastro de convite por pessoa/grupo, limite de pessoas, RSVP por token, busca, CSV.
+Convites por grupo e limite, token individual do convite, busca, RSVP, importação em lote atômica, perguntas com respostas privadas, prazo/pausa e CSV na interface. Não há pessoas individualizadas por acompanhante.
 
 ## Escopo final (backlog)
 Importação CSV/XLSX; deduplicação; nomes por pessoa; adultos/crianças/adolescentes; respostas individuais/parciais; alteração e prazo; acompanhante aprovado; formulários; alimentação e alergias com acesso restrito; histórico; relatórios e exportações; confirmação sem cadastro.

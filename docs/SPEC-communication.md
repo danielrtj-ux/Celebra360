@@ -1,12 +1,12 @@
 # SPEC-communication — Comunicação
 
-Versão 0.1 · proposta de especificação · 13/12/2026
+Versão 0.3 · proposta de especificação · 13/12/2026
 
 ## Objetivo
 Enviar convites, lembretes e avisos de maneira autorizada.
 
 ## Estado observado da alpha
-Link individual local copiável, sem entrega externa.
+Copiar link local no painel; nenhuma automação ou entrega externa.
 
 ## Escopo final (backlog)
 WhatsApp manual, API oficial com créditos, e-mail, SMS, web push autorizados; mensagens dinâmicas; segmentação; agendamento; histórico, falhas, retries; opt-out, limite de frequência; métricas realmente fornecidas por canal.

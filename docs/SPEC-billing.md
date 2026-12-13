@@ -1,12 +1,12 @@
 # SPEC-billing — Planos, cobrança e quotas
 
-Versão 0.1 · proposta de especificação · 13/12/2026
+Versão 0.3 · proposta de especificação · 13/12/2026
 
 ## Objetivo
 Garantir Free útil e monetização sustentável, com limites no servidor.
 
 ## Estado observado da alpha
-Tela informativa de planos; limites locais fixos de upload; nenhuma cobrança.
+Catálogo de hipóteses, seleção administrativa de plano de demonstração e limites server-side para enquetes, missões e DJ. Upload tem limites locais fixos; nenhum pagamento real.
 
 ## Escopo final (backlog)
 Checkout via provedor regularizado; Pix/cartão; evento avulso e assinatura B2B; upgrade/downgrade, cupom, estorno, cancelamento e reconciliação; franquia de armazenamento, mensagens e IA; alertas; contabilidade de custos e limites configuráveis.

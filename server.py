@@ -41,6 +41,14 @@ CREATE TABLE IF NOT EXISTS missions(id TEXT PRIMARY KEY,title TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS mission_media(mission_id TEXT REFERENCES missions(id),media_id TEXT UNIQUE REFERENCES media(id),PRIMARY KEY(mission_id,media_id));
 CREATE TABLE IF NOT EXISTS vendors(id TEXT PRIMARY KEY,name TEXT NOT NULL,category TEXT NOT NULL,contact TEXT NOT NULL,notes TEXT NOT NULL);
 """
+THIRD_SCHEMA="""
+CREATE TABLE IF NOT EXISTS event_controls(id INTEGER PRIMARY KEY CHECK(id=1),rsvp_open INTEGER NOT NULL DEFAULT 1,deadline TEXT NOT NULL DEFAULT '',uploads_open INTEGER NOT NULL DEFAULT 1,album_token TEXT UNIQUE NOT NULL,calendar_uid TEXT NOT NULL);
+INSERT OR IGNORE INTO event_controls VALUES(1,1,'',1,lower(hex(randomblob(24))),lower(hex(randomblob(16))));
+CREATE TABLE IF NOT EXISTS rsvp_questions(id TEXT PRIMARY KEY,prompt TEXT NOT NULL,required INTEGER NOT NULL CHECK(required IN (0,1)));
+CREATE TABLE IF NOT EXISTS rsvp_answers(guest_id TEXT NOT NULL REFERENCES guests(id),question_id TEXT NOT NULL REFERENCES rsvp_questions(id),answer TEXT NOT NULL,PRIMARY KEY(guest_id,question_id));
+"""
+# Demo scope: event time in Mato Grosso (UTC-04:00). Production uses an IANA timezone per event.
+EVENT_TZ=datetime.timezone(datetime.timedelta(hours=-4))
 PLANS={'free':(1,3,False),'essencial':(3,10,False),'completo':(20,50,True),'luxo':(50,100,True)}
 class ApiError(Exception):
     def __init__(self,status,message): self.status=status; self.message=message
@@ -76,7 +84,117 @@ def read_image(value):
     mime=m.group(1)
     valid=(data.startswith(b'\x89PNG\r\n\x1a\n') and data.endswith(b'IEND\xaeB`\x82')) if mime=='image/png' else (data.startswith(b'\xff\xd8\xff') and data.endswith(b'\xff\xd9'))
     if not valid or len(data)>MAX_IMAGE: raise ApiError(400,'Arquivo invalido ou acima de 5 MB.')
+    # Decode the image, not just magic bytes. Reject huge/animated images before decoding.
+    clean_image(data,mime)
     return mime,data
+
+def clean_image(data,mime):
+    from PIL import Image, ImageOps, UnidentifiedImageError
+    try:
+        with Image.open(io.BytesIO(data)) as im:
+            if im.format != ('PNG' if mime=='image/png' else 'JPEG') or getattr(im,'n_frames',1)!=1 or im.width*im.height>24_000_000:
+                raise ApiError(400,'Formato ou dimensoes da imagem invalidos.')
+            im.load(); im=ImageOps.exif_transpose(im)
+            im.thumbnail((1920,1920))
+            clean=Image.new('RGBA' if mime=='image/png' else 'RGB',im.size)
+            clean.paste(im.convert(clean.mode))
+            out=io.BytesIO();clean.save(out,format='PNG' if mime=='image/png' else 'JPEG',**({} if mime=='image/png' else {'quality':88}))
+            return out.getvalue()
+    except (UnidentifiedImageError,OSError,ValueError,Image.DecompressionBombError) as exc:
+        raise ApiError(400,'Imagem invalida.') from exc
+
+def controls(c): return row(c,'SELECT * FROM event_controls WHERE id=1')
+def accepting(c):
+    x=controls(c);return bool(x['rsvp_open']) and (not x['deadline'] or datetime.datetime.now(EVENT_TZ).date().isoformat()<=x['deadline'])
+def rsvp_state(c,guest_id=None):
+    x=controls(c); q=rows(c,'SELECT * FROM rsvp_questions ORDER BY rowid')
+    answers={}
+    if guest_id is None:
+        for a in rows(c,'SELECT * FROM rsvp_answers'):
+            answers.setdefault(a['guest_id'],{})[a['question_id']]=a['answer']
+    else:
+        answers={a['question_id']:a['answer'] for a in rows(c,'SELECT question_id,answer FROM rsvp_answers WHERE guest_id=?',(guest_id,))}
+    return {'questions':q,'answers':answers,'deadline':x['deadline'],'open':bool(x['rsvp_open']),'accepting':accepting(c)}
+def save_answers(c,g,status,d):
+    ans=d.get('answers',{})
+    if not isinstance(ans,dict):raise ApiError(400,'Respostas invalidas.')
+    questions={q['id']:q for q in rows(c,'SELECT * FROM rsvp_questions')}
+    if set(ans)-set(questions):raise ApiError(400,'Pergunta invalida.')
+    validated={}
+    if status=='confirmed':
+        for id,q in questions.items():
+            value=string(ans,id,500,optional=not q['required'])
+            if value:validated[id]=value
+    c.execute('DELETE FROM rsvp_answers WHERE guest_id=?',(g['id'],))
+    c.executemany('INSERT INTO rsvp_answers VALUES(?,?,?)',[(g['id'],id,v) for id,v in validated.items()])
+def save_photo(c,root,data,guest_id=None,mission_id=None):
+    if not controls(c)['uploads_open']:raise ApiError(409,'Envios de fotos pausados.')
+    mime,blob=read_image(data)
+    if c.execute('SELECT COALESCE(SUM(size),0) FROM media').fetchone()[0]+len(blob)>MAX_STORAGE:raise ApiError(409,'Limite de armazenamento da demonstracao atingido.')
+    id=new_id();path=root/'media'/id
+    # On local failure remove the uncommitted file; startup reconciliation is a production requirement.
+    try:
+        path.write_bytes(blob)
+        c.execute('INSERT INTO media VALUES(?,?,?,?,?,?)',(id,guest_id,mime,len(blob),'pending',now()))
+        if mission_id:c.execute('INSERT INTO mission_media VALUES(?,?)',(mission_id,id))
+        c.commit()
+    except Exception:
+        path.unlink(missing_ok=True);raise
+    return {'id':id,'status':'pending'}
+def qr_data(value):
+    try: import qrcode
+    except ImportError: raise ApiError(503,'Instale requirements.txt para gerar o QR Code.')
+    buf=io.BytesIO();qrcode.make(value).save(buf,format='PNG')
+    return 'data:image/png;base64,'+base64.b64encode(buf.getvalue()).decode()
+def calendar_file(c):
+    e=row(c,'SELECT title,date,time,venue FROM event WHERE id=1'); x=controls(c)
+    def escape(v):return v.replace('\\','\\\\').replace('\r\n','\n').replace('\r','\n').replace('\n','\\n').replace(';','\\;').replace(',','\\,')
+    start=datetime.datetime.fromisoformat(e['date']+'T'+e['time']).replace(tzinfo=EVENT_TZ).astimezone(datetime.timezone.utc)
+    fmt=lambda v:v.strftime('%Y%m%dT%H%M%SZ')
+    lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Celebra360//Local//PT-BR','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:'+x['calendar_uid']+'@celebra360.invalid','DTSTAMP:'+fmt(datetime.datetime.now(datetime.timezone.utc)),'DTSTART:'+fmt(start),'SUMMARY:'+escape(e['title']),'LOCATION:'+escape(e['venue']),'END:VEVENT','END:VCALENDAR']
+    # RFC 5545 folding by UTF-8 octets, without splitting a code point.
+    folded=[]
+    for line in lines:
+        part=''
+        for char in line:
+            if len((part+char).encode())>75:folded.append(part);part=' '
+            part+=char
+        folded.append(part)
+    return ('\r\n'.join(folded)+'\r\n').encode()
+def admin_third(c,path,method,d):
+    if path=='/api/guest-import' and method=='POST':
+        incoming=d.get('rows')
+        if not isinstance(incoming,list) or not 1<=len(incoming)<=500:raise ApiError(400,'Informe 1 a 500 convites.')
+        validated=[]
+        for item in incoming:
+            if not isinstance(item,dict):raise ApiError(400,'Linha invalida.')
+            validated.append((string(item,'name'),string(item,'group',80,True),number(item,'limit',1,50)))
+        seen={(g['name'].casefold(),g['family'].casefold(),g['max_count']) for g in rows(c,'SELECT name,family,max_count FROM guests')};created=0
+        for name,group,limit in validated:
+            key=(name.casefold(),group.casefold(),limit)
+            if key in seen:continue
+            c.execute('INSERT INTO guests(id,name,family,token,max_count) VALUES(?,?,?,?,?)',(new_id(),name,group,secrets.token_urlsafe(24),limit));seen.add(key);created+=1
+        return 200,{'created':created,'skipped':len(validated)-created}
+    if path=='/api/rsvp-settings' and method=='PUT':
+        deadline=string(d,'deadline',10,True); enabled=d.get('open')
+        if type(enabled) is not bool:raise ApiError(400,'Estado invalido.')
+        if deadline:
+            try:
+                if datetime.date.fromisoformat(deadline).isoformat()!=deadline:raise ValueError()
+            except ValueError:raise ApiError(400,'Prazo invalido.')
+        c.execute('UPDATE event_controls SET rsvp_open=?,deadline=? WHERE id=1',(int(enabled),deadline));return 200,{'ok':True}
+    if path=='/api/rsvp-questions' and method=='POST':
+        required=d.get('required');prompt=string(d,'prompt',160)
+        if type(required) is not bool:raise ApiError(400,'Obrigatoriedade invalida.')
+        if c.execute('SELECT COUNT(*) FROM rsvp_questions').fetchone()[0]>=10:raise ApiError(409,'Limite local de perguntas atingido.')
+        id=new_id();c.execute('INSERT INTO rsvp_questions VALUES(?,?,?)',(id,prompt,int(required)));return 201,{'id':id}
+    if path=='/api/album-settings' and method=='PUT':
+        enabled=d.get('open')
+        if type(enabled) is not bool:raise ApiError(400,'Estado invalido.')
+        c.execute('UPDATE event_controls SET uploads_open=? WHERE id=1',(int(enabled),));return 200,{'ok':True}
+    if path=='/api/album-rotate' and method=='POST':
+        c.execute('UPDATE event_controls SET album_token=? WHERE id=1',(secrets.token_hex(24),));return 200,{'ok':True}
+    return None
 
 def plan_for(c): return row(c,'SELECT plan FROM demo_plan WHERE id=1')['plan']
 def design_for(c): return row(c,'SELECT monogram,subtitle,dress,schedule,parking,story,layout,accent FROM design WHERE id=1')
@@ -108,10 +226,7 @@ def do_checkin(c,g):
 def ticket_for(c,g):
     if g['status']!='confirmed': raise ApiError(409,'Confirme a presenca para liberar o ingresso.')
     code='C360:'+row(c,'SELECT code FROM tickets WHERE guest_id=?',(g['id'],))['code']
-    try: import qrcode
-    except ImportError: raise ApiError(503,'Instale requirements.txt para gerar o QR Code.')
-    buf=io.BytesIO(); qrcode.make(code).save(buf,format='PNG')
-    return {'code':code,'qr':'data:image/png;base64,'+base64.b64encode(buf.getvalue()).decode(),'count':g['count']}
+    return {'code':code,'qr':qr_data(code),'count':g['count']}
 
 def guest_plus(c,g,action,method,d):
     if action=='experience' and method=='GET': return 200,public_experience(c,g)
@@ -187,6 +302,7 @@ def make_server(root:Path,password:str,port=8765,demo=False):
     with connect() as c:
         c.executescript(SCHEMA)
         c.executescript(PLUS_SCHEMA)
+        c.executescript(THIRD_SCHEMA)
         if demo and not c.execute('SELECT 1 FROM guests LIMIT 1').fetchone():
             for name,family,n,status,count in [('Mariana Costa','Amigas',1,'confirmed',1),('Familia Almeida','Familia',4,'confirmed',4),('Beatriz Martins','Amigas',1,'confirmed',1),('Familia Ribeiro','Familia',3,'pending',0),('Ana Clara','Amigas',1,'pending',0),('Familia Ferreira','Familia',2,'declined',0)]:
                 c.execute('INSERT INTO guests(id,name,family,token,max_count,status,count) VALUES(?,?,?,?,?,?,?)',(new_id(),name,family,secrets.token_urlsafe(24),n,status,count))
@@ -215,10 +331,11 @@ def make_server(root:Path,password:str,port=8765,demo=False):
             except (ValueError,UnicodeError): raise ApiError(400,'JSON invalido.')
             if not isinstance(obj,dict): raise ApiError(400,'Objeto JSON esperado.')
             return obj
-        def file(self,m):
+        def file(self,m,shared=False):
             p=root/'media'/m['id']
             if not p.is_file(): raise ApiError(404,'Arquivo ausente.')
-            self.send(200,p.read_bytes(),m['mime'])
+            blob=p.read_bytes()
+            self.send(200,clean_image(blob,m['mime']) if shared else blob,m['mime'])
         def dispatch(self):
             port=self.server.server_port; host=self.headers.get('Host',''); method=self.command
             if host not in {f'127.0.0.1:{port}',f'localhost:{port}'}: raise ApiError(403,'Host nao autorizado.')
@@ -235,20 +352,31 @@ def make_server(root:Path,password:str,port=8765,demo=False):
                 self.send(200,{'ok':True},extra={'Set-Cookie':f'celebra_session={session}; HttpOnly; SameSite=Strict; Path=/'}); return
             if path=='/api/logout' and method=='POST':
                 self.send(200,{'ok':True},extra={'Set-Cookie':'celebra_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'}); return
-            invite=re.fullmatch(r'/api/invite/([A-Za-z0-9_-]{20,64})(?:/(media|gallery|experience|ticket|vote|song|message|reserve)(?:/([a-f0-9]{32}))?)?',path)
+            invite=re.fullmatch(r'/api/invite/([A-Za-z0-9_-]{20,64})(?:/(media|gallery|experience|ticket|vote|song|message|reserve|calendar)(?:/([a-f0-9]{32}))?)?',path)
             if not invite and path.startswith('/api/invite/'): raise ApiError(404,'Convite nao encontrado.')
-            if not invite and not self.authenticated(): raise ApiError(401,'Entre no painel para continuar.')
+            album=re.fullmatch(r'/api/album-access/([a-f0-9]{48})',path)
+            if not invite and not album and not self.authenticated(): raise ApiError(401,'Entre no painel para continuar.')
             with connect() as c:
                 if method!='GET': c.execute('BEGIN IMMEDIATE')
+                if album:
+                    x=controls(c)
+                    if not hmac.compare_digest(album.group(1),x['album_token']):raise ApiError(404,'Link de album invalido ou revogado.')
+                    if method=='GET':self.send(200,{'title':row(c,'SELECT title FROM event WHERE id=1')['title'],'open':bool(x['uploads_open'])});return
+                    if method=='POST':self.send(201,save_photo(c,root,d.get('data')));return
+                    raise ApiError(404,'Recurso nao encontrado.')
                 if invite:
                     token,action,mid=invite.groups(); g=guest_for(c,token)
-                    if not action and method=='GET': result={'event':row(c,'SELECT title,date,time,venue,message,theme FROM event WHERE id=1'),'guest':safe_guest(g)}
+                    if not action and method=='GET': result={'event':row(c,'SELECT title,date,time,venue,message,theme FROM event WHERE id=1'),'guest':safe_guest(g),'rsvp':rsvp_state(c,g['id']),'uploads_open':bool(controls(c)['uploads_open'])}
                     elif not action and method=='POST':
+                        if not accepting(c):raise ApiError(409,'Prazo de confirmacao encerrado.')
                         status=d.get('status'); count=number(d,'count',0,g['max_count'])
                         if status not in ('confirmed','declined') or (status=='confirmed' and count<1) or (status=='declined' and count!=0): raise ApiError(400,'Confirmacao invalida.')
                         if g['checked_at']: raise ApiError(409,'Entrada registrada; fale com a organizacao.')
                         if g['table_id'] and count>capacity(c,g['table_id'],g['id']): raise ApiError(409,'Mesa sem lugares suficientes.')
+                        save_answers(c,g,status,d)
                         c.execute('UPDATE guests SET status=?,count=? WHERE id=?',(status,count,g['id'])); result={'ok':True}
+                    elif action=='calendar' and method=='GET' and not mid:
+                        self.send(200,calendar_file(c),'text/calendar; charset=utf-8',{'Content-Disposition':'attachment; filename=celebracao.ics'});return
                     elif action=='media' and method=='POST' and not mid:
                         mission_id=d.get('mission_id')
                         if mission_id is not None:
@@ -256,22 +384,20 @@ def make_server(root:Path,password:str,port=8765,demo=False):
                             row(c,'SELECT id FROM missions WHERE id=?',(mission_id,))
                             if g['status']!='confirmed': raise ApiError(403,'Confirme a presenca para participar.')
                             if c.execute("SELECT 1 FROM mission_media JOIN media ON media.id=mission_media.media_id WHERE mission_id=? AND guest_id=? AND status IN ('pending','approved')",(mission_id,g['id'])).fetchone(): raise ApiError(409,'Missao ja enviada.')
-                        mime,blob=read_image(d.get('data'))
-                        if c.execute('SELECT COALESCE(SUM(size),0) FROM media').fetchone()[0]+len(blob)>MAX_STORAGE: raise ApiError(409,'Limite de armazenamento da demonstracao atingido.')
-                        mid=new_id(); (root/'media'/mid).write_bytes(blob)
-                        c.execute('INSERT INTO media VALUES(?,?,?,?,?,?)',(mid,g['id'],mime,len(blob),'pending',now())); result={'id':mid,'status':'pending'}
-                        if mission_id: c.execute('INSERT INTO mission_media VALUES(?,?)',(mission_id,mid))
-                        c.commit(); self.send(201,result); return
+                        result=save_photo(c,root,d.get('data'),g['id'],mission_id);self.send(201,result);return
                     elif action=='gallery' and method=='GET' and not mid:
                         result=rows(c,"SELECT id,mime,created_at FROM media WHERE status='approved' ORDER BY created_at DESC")
                         for m in result: m['url']=f'/api/invite/{token}/media/{m["id"]}'
                     elif action=='media' and method=='GET' and mid:
-                        self.file(row(c,"SELECT * FROM media WHERE id=? AND status='approved'",(mid,))); return
+                        self.file(row(c,"SELECT * FROM media WHERE id=? AND status='approved'",(mid,)),shared=True); return
                     elif not mid and action in ('experience','ticket','vote','song','message','reserve'):
                         status,result=guest_plus(c,g,action,method,d); c.commit();self.send(status,result);return
                     else: raise ApiError(404,'Recurso nao encontrado.')
                 elif path=='/api/state' and method=='GET':
-                    result={'event':row(c,'SELECT * FROM event WHERE id=1'),'guests':rows(c,'SELECT * FROM guests ORDER BY name'),'tables':rows(c,'SELECT * FROM tables ORDER BY name'),'expenses':rows(c,'SELECT * FROM expenses ORDER BY name'),'media':rows(c,'SELECT * FROM media ORDER BY created_at DESC'),'tasks':rows(c,'SELECT * FROM tasks ORDER BY id'),'plus':plus_state(c)}
+                    result={'event':row(c,'SELECT * FROM event WHERE id=1'),'guests':rows(c,'SELECT * FROM guests ORDER BY name'),'tables':rows(c,'SELECT * FROM tables ORDER BY name'),'expenses':rows(c,'SELECT * FROM expenses ORDER BY name'),'media':rows(c,'SELECT * FROM media ORDER BY created_at DESC'),'tasks':rows(c,'SELECT * FROM tasks ORDER BY id'),'plus':plus_state(c),'rsvp':rsvp_state(c),'album':{'open':bool(controls(c)['uploads_open'])}}
+                elif path=='/api/album-link' and method=='GET':
+                    x=controls(c); url=f'http://{host}/#album={x["album_token"]}'
+                    result={'token':x['album_token'],'url':url,'qr':qr_data(url),'open':bool(x['uploads_open'])}
                 elif path=='/api/event' and method=='PUT':
                     title=string(d,'title'); date=string(d,'date',10); time=string(d,'time',5); venue=string(d,'venue',200); message=string(d,'message',1000,True); budget=number(d,'budget',0,1000000000); theme=d.get('theme')
                     try: datetime.date.fromisoformat(date); datetime.time.fromisoformat(time)
@@ -313,7 +439,7 @@ def make_server(root:Path,password:str,port=8765,demo=False):
                             z.write(file,m['id']+('.png' if m['mime']=='image/png' else '.jpg'))
                     self.send(200,buf.getvalue(),'application/zip',{'Content-Disposition':'attachment; filename="celebra-album.zip"'});return
                 else:
-                    status,result=admin_plus(c,path,method,d);c.commit();self.send(status,result);return
+                    status,result=admin_third(c,path,method,d) or admin_plus(c,path,method,d);c.commit();self.send(status,result);return
                 c.commit()
                 self.send(200,result)
         def run(self):

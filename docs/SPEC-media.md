@@ -1,12 +1,12 @@
 # SPEC-media — Câmera, álbum e moderação
 
-Versão 0.1 · proposta de especificação · 13/12/2026
+Versão 0.3 · proposta de especificação · 13/12/2026
 
 ## Objetivo
 Reunir fotos e vídeos autorizados em galeria privada.
 
 ## Estado observado da alpha
-JPEG/PNG por input do navegador, token de convite, 5 MB/arquivo, 100 MB local, aprovação e galeria; sem stripping de EXIF.
+JPEG/PNG até 5 MB e 100 MB local, validação por decodificação, originais administrativos e derivados de galeria sem EXIF; envio por convite e QR de upload independente/revogável, pausa/reabertura, aprovação, ZIP de aprovadas. Input capture e envio múltiplo no frontend aguardam E2E; não há vídeo nem câmera contínua.
 
 ## Escopo final (backlog)
 Câmera integrada/frontal/traseira quando suportada; captura e upload múltiplo, vídeos/HEIC, retomada, fila local; original e derivados sanitizados; filtros, molduras, câmera surpresa, reveal, álbuns, curtidas, comentários moderados; autor, denúncia, janela de upload, ZIP, backup autorizado Google Drive, expiração e exclusão.

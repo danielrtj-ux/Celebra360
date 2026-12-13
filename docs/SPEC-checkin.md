@@ -1,12 +1,12 @@
 # SPEC-checkin — Recepção e check-in
 
-Versão 0.1 · proposta de especificação · 13/12/2026
+Versão 0.3 · proposta de especificação · 13/12/2026
 
 ## Objetivo
 Registrar chegada com ingresso individual e operação resiliente.
 
 ## Estado observado da alpha
-Check-in manual por grupo confirmado, duplicidade bloqueada no servidor.
+QR por convite confirmado, código e leitor BarcodeDetector no frontend com fallback manual, bloqueio de duplicidade e teste de duas leituras simultâneas. E2E da câmera ainda não homologado; sem entrada individual/offline.
 
 ## Escopo final (backlog)
 QR revogável e exclusivo, scanner, entradas parciais, busca, permissões temporárias, vários dispositivos, offline com fila, conflitos explícitos, localização de mesa e histórico.

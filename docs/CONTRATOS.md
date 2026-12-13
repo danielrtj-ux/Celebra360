@@ -1,4 +1,4 @@
-# Contratos técnicos v0.1
+# Contratos técnicos v0.3
 
 ## API implementada local (JSON)
 
@@ -24,6 +24,37 @@ Base `http://127.0.0.1:8765`. Mutations com `Origin` de mesma origem. Cookie HTT
 | GET /api/invite/:token/media/:id | — | Retorna somente foto aprovada |
 | GET /media/:id | — | Foto para administrador |
 | POST /api/moderate | id,status | Aprova/oculta foto |
+
+## Rotas adicionais da alpha 0.2–0.3
+
+| Método e rota | Entrada | Efeito |
+|---|---|---|
+| PUT /api/design | monogram,subtitle,dress,schedule,parking,story,layout,accent | Personalização do convite |
+| GET /api/invite/:token/experience | — | Seções, mesa e interações autorizadas |
+| GET /api/invite/:token/ticket | — | QR somente para confirmado |
+| POST /api/qr-checkin | code | Registra entrada de grupo, rejeita duplicidade |
+| POST /api/demo-plan | plan | Simula direitos, sem pagamento |
+| POST /api/polls; POST /api/poll-close | question,options; id | Enquete e encerramento |
+| POST /api/invite/:token/vote | id,option | Voto único |
+| POST /api/missions | title | Missão fotográfica |
+| POST /api/invite/:token/media | data, mission_id opcional | Envio para moderação |
+| POST /api/invite/:token/song; POST /api/song-status | title,artist; id,status | Pedido de música e aprovação |
+| POST /api/invite/:token/message; POST /api/message-status | text; id,status | Mural moderado |
+| POST /api/gifts; POST /api/invite/:token/reserve | name; id,reserve | Reserva e cancelamento exclusivo |
+| POST /api/vendors | name,category,contact,notes | Cadastro privado |
+| POST /api/guest-import | rows: [{name,group,limit}] | Lote atômico (1–500), ignora repetição exata normalizada |
+| PUT /api/rsvp-settings | deadline,open | Prazo em UTC-04 e abertura |
+| POST /api/rsvp-questions | prompt,required | Perguntas (máx. 10) |
+| POST /api/invite/:token | status,count,answers opcional | Validação de prazo, quantidade, respostas e privacidade |
+| GET /api/invite/:token/calendar | — | Download ICS, sem token no conteúdo |
+| GET /api/album-link | — | QR e link administrativo de upload |
+| GET /api/album-access/:token | — | Título e estado de envio; sem galeria nem convidados |
+| POST /api/album-access/:token | data | Foto pendente de aprovação |
+| PUT /api/album-settings | open | Pausa/reabre todos os uploads |
+| POST /api/album-rotate | {} | Revoga token do QR anterior |
+| GET /api/album.zip | — | ZIP dos originais aprovados, somente admin |
+
+Todas as rotas administrativas exigem sessão. Rotas de convidado e álbum usam tokens distintos e ações específicas. A galeria serve derivados sem EXIF; o administrador obtém o original. A alpha segue local e não é contrato comercial.
 
 ## Invariantes e contratos futuros
 

@@ -1,12 +1,12 @@
 # SPEC-administration — Backoffice e operações
 
-Versão 0.1 · proposta de especificação · 13/12/2026
+Versão 0.3 · proposta de especificação · 13/12/2026
 
 ## Objetivo
 Operar o SaaS com observabilidade, suporte e responsabilidade.
 
 ## Estado observado da alpha
-Não implementado.
+Painel local e moderação, CI declarada mas ainda não executada remotamente. Backoffice comercial, suporte e operação multiempresa pendentes.
 
 ## Escopo final (backlog)
 Gestão de usuários, planos, cupons, conciliação, utilização, moderação, biblioteca/licenças, suporte, incidentes, logs, monitoramento, feature flags, analytics de conversão e retenção; gestão de solicitações de privacidade.

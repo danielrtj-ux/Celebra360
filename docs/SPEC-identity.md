@@ -1,12 +1,12 @@
 # SPEC-identity — Identidade e isolamento
 
-Versão 0.1 · proposta de especificação · 13/12/2026
+Versão 0.3 · proposta de especificação · 13/12/2026
 
 ## Objetivo
 Autenticar organizadores e colaboradores sem exigir conta dos convidados.
 
 ## Estado observado da alpha
-Sessão local com senha de inicialização; não há multiempresa.
+Sessão administrativa local e acesso a convite por token; sem contas individuais, RBAC ou multiempresa.
 
 ## Escopo final (backlog)
 Cadastro/login/recuperação; MFA para privilegiados; RBAC; RLS; sessão individual revogável; convite de equipe; autorização temporal; isolamento por tenant/evento.

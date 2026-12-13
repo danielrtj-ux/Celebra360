@@ -1,12 +1,12 @@
 # SPEC-seating — Mesas e salão
 
-Versão 0.1 · proposta de especificação · 13/12/2026
+Versão 0.3 · proposta de especificação · 13/12/2026
 
 ## Objetivo
 Distribuir convidados respeitando capacidade e preferências.
 
 ## Estado observado da alpha
-Mesas e alocação por grupo; reserva de capacidade de pendentes.
+Mesas, capacidade e alocação de grupos; localização da própria mesa no convite; sem planta visual ou assentos individuais.
 
 ## Escopo final (backlog)
 Planta interativa, formatos de mesa, cadeiras, palco/buffet/pista, regras familiares, acessibilidade, sugestão automática, impressão e localizador privado; congelamento da planta aprovada.

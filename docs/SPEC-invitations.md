@@ -1,12 +1,12 @@
 # SPEC-invitations — Identidade visual e convites
 
-Versão 0.1 · proposta de especificação · 13/12/2026
+Versão 0.3 · proposta de especificação · 13/12/2026
 
 ## Objetivo
 Criar uma experiência visual original e coerente em todos os materiais.
 
 ## Estado observado da alpha
-Três temas e prévia do convite, sem canvas livre.
+Três temas, layouts, acentos, monograma e seções persistentes; preview no código da interface. Sem canvas livre, animações ou exportação gráfica.
 
 ## Escopo final (backlog)
 Editor arrastar/soltar, camadas, alinhamento, agrupamento, fontes licenciadas, cores, texturas, monogramas, histórico, desfazer/refazer, salvamento automático; PNG/JPG/PDF/Stories; Save the Date; vídeo, envelope, lacre e animação; preview responsivo; identidade aplicada a QR, site, ingresso, telão e agradecimentos.

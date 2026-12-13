@@ -1,12 +1,12 @@
 # SPEC-events — Eventos e site
 
-Versão 0.1 · proposta de especificação · 13/12/2026
+Versão 0.3 · proposta de especificação · 13/12/2026
 
 ## Objetivo
 Criar e publicar um site privado, acessível e configurável.
 
 ## Estado observado da alpha
-Edição de nome, data, hora, local, mensagem, tema e orçamento de um evento.
+Um evento editável, seções textuais de identidade, traje, programação, estacionamento, história, contagem regressiva na interface, link de mapa e ICS com UTC-04 fixo; publicação comercial e fuso IANA pendentes.
 
 ## Escopo final (backlog)
 Multi-evento; tipos de celebração; versões/rascunhos/publicação; história, agenda ICS, countdown, mapa, estacionamento, dress code, cardápio, transporte, hospedagem, homenagens, seções reordenáveis; idiomas; PIN, domínio e controle de indexação.

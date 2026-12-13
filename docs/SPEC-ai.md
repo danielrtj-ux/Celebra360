@@ -1,12 +1,12 @@
 # SPEC-ai — Assistente de IA
 
-Versão 0.1 · proposta de especificação · 13/12/2026
+Versão 0.3 · proposta de especificação · 13/12/2026
 
 ## Objetivo
 Ajudar sem substituir autorização ou cálculo determinístico.
 
 ## Estado observado da alpha
-Não implementado.
+Não implementado; nenhum serviço de IA chamado.
 
 ## Escopo final (backlog)
 Sugestões de design/textos, paletas e cronograma; orçamento determinístico; curadoria sem biometria, duplicatas, quiz, desafios, FAQ de informações permitidas e copiloto; fallback sem IA, limites de custo, aprovação de ações e revisão.

@@ -1,12 +1,12 @@
 # SPEC-memories — Pós-evento e recordações
 
-Versão 0.1 · proposta de especificação · 13/12/2026
+Versão 0.3 · proposta de especificação · 13/12/2026
 
 ## Objetivo
 Devolver a memória digital ao responsável, com portabilidade.
 
 ## Estado observado da alpha
-Download de foto individual pelo painel.
+Download individual do original e ZIP administrativo de aprovadas; pausa de novos envios. Sem retrospectiva, fotolivro, backup externo ou retenção automatizada.
 
 ## Escopo final (backlog)
 ZIP integral, site estático offline, livro de visitas e fotolivro, retrospectivas, Stories, seleção de melhores fotos sem biometria, relatório de participação/despesas, bloqueio de novos envios, extensão de retenção e exclusão.

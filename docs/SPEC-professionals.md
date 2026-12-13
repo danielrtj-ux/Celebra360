@@ -1,12 +1,12 @@
 # SPEC-professionals — Área profissional B2B
 
-Versão 0.1 · proposta de especificação · 13/12/2026
+Versão 0.3 · proposta de especificação · 13/12/2026
 
 ## Objetivo
 Permitir cerimonialistas e fornecedores operarem diversos eventos com isolamento.
 
 ## Estado observado da alpha
-Não implementado.
+Não implementado; um evento e um administrador local.
 
 ## Escopo final (backlog)
 Multiempresa/multievento, papéis, white label, domínio, CRM, modelos reutilizáveis, permissões temporárias de fornecedores, portal de aprovação, pacotes de eventos, API, webhook, relatórios e colaboração.

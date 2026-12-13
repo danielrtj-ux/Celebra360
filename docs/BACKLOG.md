@@ -11,7 +11,7 @@ A alpha é um protótipo técnico de um evento, não uma publicação. O desenvo
 | 4 | planning; despesas/parcelas; fornecedores; tarefas; buffet; seating/planta; importação e exports | Conciliar orçamento e assentos, concorrência | Alpha parcial |
 | 5 | checkin; QR; scanner; dispositivo; fila offline; recepção; comunicação manual e API oficial autorizada | Dois scanners, tickets inválidos e rede instável | Alpha parcial |
 | 6 | media; reserva de quota; upload direto; scanner de arquivo; sanitização; moderação; álbum; ZIP/retention; câmera PWA | Segurança de mídia, 5.000 uploads em carga, teste Android/iOS | Alpha parcial |
-| 7 | live; canal tempo real; modo offline; controle remoto; entretenimento; DJ | Carga, latência, conteúdo aprovado e falhas | Alpha parcial (telão) |
+| 7 | live; canal tempo real; modo offline; controle remoto; entretenimento; DJ | Carga, latência, conteúdo aprovado e falhas | Alpha parcial (telão, enquetes, missões, DJ) |
 | 8 | gifts; homenagens; memories; exportação integral; retrospectiva, livros | Concorrência, manifestos, privacidade e licenças | Planejado |
 | 9 | ai; limites e avaliação, revisão humana e fallback | Custo, injeção, isolamento, relevância | Planejado |
 | 10 | professionals; administration; integração de parceiros; API, suporte e white label | Multiempresa, privilégio mínimo, operações | Planejado |
@@ -32,3 +32,7 @@ G0 escopo aprovado; G1 lint/tipos/testes/build; G2 integração e concorrência;
 ## Decisões em aberto
 
 Nome e marca (pesquisa de disponibilidade e INPI antes de publicação), stack final, hospedagem comercial, gateway de pagamentos, storage e custos, licenças de mídia, obrigações jurídicas de menores, franquias Free e preço, regras de acesso e retenção, canal de suporte e SLA. Não contratar sem aprovação.
+
+## Alpha 0.3 e rastreabilidade
+
+Baseline 0.1/0.2 preservada, 25 testes HTTP aprovados nesta sessão. A [matriz](MATRIZ-PARIDADE.md) contém o escopo rastreado, a evidência por requisito e as lacunas. O teste integrado no navegador continua bloqueado pelo ambiente. Próxima fundação comercial: ADR de stack, autenticação, tenants e isolamento; não publicar o servidor alpha.
