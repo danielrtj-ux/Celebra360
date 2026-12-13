@@ -1,0 +1,34 @@
+# Backlog de desenvolvimento e gates
+
+A alpha é um protótipo técnico de um evento, não uma publicação. O desenvolvimento produtivo será incremental; os módulos referenciam suas SPECs. Cada tarefa exige teste de falha, implementação mínima e verificação positiva; cada fase preserva funcionalidades anteriores.
+
+| Fase | Fatias de implementação | Verificação | Estado |
+|---|---|---|---|
+| 0 | Mapa, specs, direção de design, contrato e alpha | Revisar escopo e evidência local | Parcial entregue |
+| 1 | Repo independente; decidir stack/host; CI; migrations; identity, events, RBAC/RLS; audit log | Isolamento com 2 tenants, sessão, restauração | Planejado |
+| 2 | Brand kit; modelo/template; publicação versionada; editor de seções; convite/RSVP; acessibilidade; importação/exports | E2E de convite/RSVP; regressões de layout e limites | Alpha parcial |
+| 3 | billing; entitlements; checkout sandbox; webhook; limites de custo; cobrança idempotente | Teste provedor sandbox, reconciliação e estornos | Planejado |
+| 4 | planning; despesas/parcelas; fornecedores; tarefas; buffet; seating/planta; importação e exports | Conciliar orçamento e assentos, concorrência | Alpha parcial |
+| 5 | checkin; QR; scanner; dispositivo; fila offline; recepção; comunicação manual e API oficial autorizada | Dois scanners, tickets inválidos e rede instável | Alpha parcial |
+| 6 | media; reserva de quota; upload direto; scanner de arquivo; sanitização; moderação; álbum; ZIP/retention; câmera PWA | Segurança de mídia, 5.000 uploads em carga, teste Android/iOS | Alpha parcial |
+| 7 | live; canal tempo real; modo offline; controle remoto; entretenimento; DJ | Carga, latência, conteúdo aprovado e falhas | Alpha parcial (telão) |
+| 8 | gifts; homenagens; memories; exportação integral; retrospectiva, livros | Concorrência, manifestos, privacidade e licenças | Planejado |
+| 9 | ai; limites e avaliação, revisão humana e fallback | Custo, injeção, isolamento, relevância | Planejado |
+| 10 | professionals; administration; integração de parceiros; API, suporte e white label | Multiempresa, privilégio mínimo, operações | Planejado |
+| 11 | Piloto autorizado, observabilidade, backup/restore, incidentes, performance, segurança e requisitos legais | Gate de produção, rollout e rollback | Bloqueado |
+
+## Critérios de sucesso (metas, não resultados)
+
+- Convite LCP p75 ≤2,5s, INP p75 ≤200ms e CLS p75 ≤0,1; testar em celular e rede limitada.
+- Criação simples até 3 min; RSVP até 20 s em teste de usabilidade.
+- Check-in online p95 ≤1 s; telão após aprovação p95 ≤3 s; 500 participantes, 10 recepções e 5.000 uploads em teste de carga inicial.
+- Disponibilidade alvo 99,9%; zero falhas de isolamento nos testes e zero vulnerabilidades críticas conhecidas abertas antes de lançamento.
+- Métricas: ativação, conversão, CAC, receita e margem por evento, retenção profissional, uso de álbum, satisfação e incidentes por evento. Metas comerciais após piloto.
+
+## Gates
+
+G0 escopo aprovado; G1 lint/tipos/testes/build; G2 integração e concorrência; G3 UX/mobile/acessibilidade; G4 AppSec/LGPD; G5 carga, recuperação e custos; G6 revisão de produção, deploy identificado, observabilidade e rollback. Nenhum gate de produção foi liberado nesta alpha.
+
+## Decisões em aberto
+
+Nome e marca (pesquisa de disponibilidade e INPI antes de publicação), stack final, hospedagem comercial, gateway de pagamentos, storage e custos, licenças de mídia, obrigações jurídicas de menores, franquias Free e preço, regras de acesso e retenção, canal de suporte e SLA. Não contratar sem aprovação.

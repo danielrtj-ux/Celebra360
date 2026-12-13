@@ -1,0 +1,30 @@
+"""Optional browser integration smoke test; requires playwright and Chromium."""
+import base64, os, sys, tempfile, threading
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from server import make_server
+from playwright.sync_api import sync_playwright
+png=base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aSyoAAAAASUVORK5CYII=')
+with tempfile.TemporaryDirectory() as temp:
+    server=make_server(Path(temp),'demo-test-password',port=0,demo=True); thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start(); url=f'http://127.0.0.1:{server.server_port}/'
+    try:
+        with sync_playwright() as p:
+            b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH','/usr/bin/chromium'),args=['--no-sandbox']); ctx=b.new_context(viewport={'width':1440,'height':1000}); page=ctx.new_page(); errors=[]; page.on('pageerror',lambda e:errors.append(str(e)))
+            page.goto(url); page.get_by_label('Senha do organizador').fill('demo-test-password');page.get_by_role('button',name='Entrar no painel').click();page.get_by_role('heading',name='15 anos da Isabela').wait_for();
+            out=Path(os.environ.get('SCREENSHOT_DIR',temp));out.mkdir(exist_ok=True,parents=True);page.screenshot(path=str(out/'dashboard.png'),full_page=True)
+            for size in [(390,844),(768,900),(1440,1000)]:
+                page.set_viewport_size({'width':size[0],'height':size[1]});assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'),size
+            page.get_by_role('button',name='Convidados e RSVP').click();page.get_by_label('Nome ou família').fill('Convidada E2E');page.get_by_label('Grupo',exact=True).fill('Teste');page.get_by_label('Pessoas autorizadas').fill('2');page.get_by_role('button',name='Adicionar convidado').click();g=page.get_by_role('row').filter(has_text='Convidada E2E');g.wait_for(); invite=g.get_by_role('link',name='Abrir').get_attribute('href');
+            guestctx=b.new_context(viewport={'width':390,'height':844});guest=guestctx.new_page();guest.on('pageerror',lambda e:errors.append(str(e)));guest.goto(invite);guest.get_by_role('heading',name='Olá, Convidada E2E!').wait_for();guest.screenshot(path=str(out/'convite.png'),full_page=True);guest.get_by_label('Quantas pessoas').fill('2');guest.get_by_role('button',name='Enviar confirmação').click();guest.get_by_text('Resposta registrada.').wait_for();
+            guest.locator('#photo-input').set_input_files({'name':'teste.png','mimeType':'image/png','buffer':png});guest.get_by_role('button',name='Enviar foto').click();guest.get_by_text('Foto enviada para aprovação.').wait_for();
+            page.get_by_role('button',name='Álbum e câmera').click();page.get_by_role('button',name='Atualizar',exact=True).first.click();page.get_by_role('button',name='Aprovar',exact=True).click();page.get_by_text('Moderação atualizada.').wait_for();
+            guest.reload();guest.get_by_alt_text('Foto aprovada da festa').wait_for();assert guest.locator('img').first.evaluate('(im)=>im.complete && im.naturalWidth>0');
+            live=ctx.new_page();live.goto(url+'#live');live.get_by_alt_text('Memória aprovada da festa').wait_for();
+            page.get_by_role('button',name='Recepção',exact=True).click();row=page.locator('.line-item').filter(has_text='Convidada E2E');row.get_by_role('button',name='Registrar chegada').click();row.get_by_text('Entrada registrada').wait_for();
+            page.get_by_role('button',name='Mesas',exact=True).click();page.get_by_label('Nome da mesa').fill('Mesa E2E');page.get_by_role('button',name='Criar mesa').click();page.get_by_role('heading',name='Mesa E2E').wait_for();page.get_by_label('Convidada E2E').select_option(label='Mesa E2E (8 livres)');page.get_by_text('Distribuição atualizada.').wait_for();
+            page.get_by_role('button',name='Orçamento',exact=True).click();page.get_by_label('Descrição').fill('Teste de despesa');page.get_by_label('Valor (R$)').fill('50.25');page.get_by_role('button',name='Registrar despesa').click();page.get_by_text('Teste de despesa').wait_for();
+            page.get_by_role('button',name='Visão geral').click();page.set_viewport_size({'width':390,'height':844});page.screenshot(path=str(out/'mobile.png'),full_page=True);assert page.evaluate('document.documentElement.scrollWidth <= innerWidth');
+            assert not errors,errors
+            print('PASS browser: login, responsividade, convidado, RSVP, upload, moderação, galeria, telão, check-in, mesas e orçamento; nenhum pageerror.')
+            b.close()
+    finally:server.shutdown();server.server_close();thread.join()
